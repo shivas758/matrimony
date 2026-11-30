@@ -186,6 +186,39 @@ final _usa = _ref(2, 'United States');
 final _australia = _ref(3, 'Australia');
 final _uae = _ref(4, 'United Arab Emirates');
 
+/// Profession headings and professions as a v2.15 server serves them
+/// (SPEC §9.25 B) — the owner's names.
+const _headings = {
+  1: 'IT & Software',
+  2: 'Medical & Healthcare',
+  3: 'Engineering & Core Sectors',
+  4: 'Finance, Banking & Accounting',
+  5: 'Education & Research',
+  6: 'Business, Sales & Marketing',
+};
+
+/// id → (heading id, name).
+const _professions = {
+  1: (1, 'Software Developer / Engineer'),
+  2: (2, 'Doctor / Physician'),
+  3: (3, 'Civil Engineer'),
+  4: (4, 'Chartered Accountant (CA)'),
+  5: (4, 'Banker / Bank Officer / Clerk'),
+  6: (5, 'School Teacher (Primary / High School)'),
+  7: (6, 'Business Owner / Proprietor'),
+};
+
+/// A profile's `profession`: `{id, name, group, label}`.
+Map<String, dynamic> _profession(int id) {
+  final (group, name) = _professions[id]!;
+  return {
+    'id': id,
+    'name': name,
+    'group': _ref(group, _headings[group]!),
+    'label': '${_headings[group]} › $name',
+  };
+}
+
 final _me = <String, dynamic>{
   'id': 4,
   'full_name': 'Ramesh Goud',
@@ -207,14 +240,13 @@ Map<String, dynamic> _masters() => {
     {'id': 21, 'community_id': 2, 'name': 'Chowdary'},
     {'id': 41, 'community_id': 4, 'name': 'Gamalla'},
   ],
+  'profession_groups': [
+    for (final e in _headings.entries)
+      {'id': e.key, 'name': e.value, 'active': true, 'sort_order': e.key},
+  ],
   'professions': [
-    _ref(1, 'Software Engineer'),
-    _ref(2, 'Doctor'),
-    _ref(3, 'Chartered Accountant'),
-    _ref(4, 'Teacher'),
-    _ref(5, 'Civil Engineer'),
-    _ref(6, 'Bank Officer'),
-    _ref(7, 'Business'),
+    for (final e in _professions.entries)
+      {'id': e.key, 'group_id': e.value.$1, 'name': e.value.$2, 'active': true},
   ],
   'educations': [
     _ref(1, 'B.Tech / B.E.'),
@@ -256,7 +288,7 @@ Map<String, dynamic> _card(
   String dob,
   int height,
   Map<String, dynamic> community,
-  String profession, {
+  int profession, {
   Map<String, dynamic>? subcaste,
   Map<String, dynamic>? nriCountry,
   String? code,
@@ -269,7 +301,7 @@ Map<String, dynamic> _card(
   'height_cm': height,
   'community': community,
   'subcaste': ?subcaste,
-  'profession': {'id': id, 'name': profession},
+  'profession': _profession(profession),
   'work_country': nriCountry ?? _india,
   'is_nri': nriCountry != null,
   'nri_country': ?nriCountry,
@@ -288,7 +320,7 @@ final _cards = [
     '1999-04-12',
     163,
     _reddy,
-    'Software Engineer',
+    1,
     subcaste: _ref(11, 'Motati'),
     code: 'GN-TS1A-A001',
   ),
@@ -300,11 +332,11 @@ final _cards = [
     '1996-08-21',
     178,
     _kamma,
-    'Software Engineer',
+    1,
     subcaste: _ref(21, 'Chowdary'),
     nriCountry: _usa,
   ),
-  _card(103, 'Harika Rao', 'bride', 25, '2000-01-30', 160, _velama, 'Doctor'),
+  _card(103, 'Harika Rao', 'bride', 25, '2000-01-30', 160, _velama, 2),
   _card(
     104,
     'Venkatesh Goud',
@@ -313,12 +345,12 @@ final _cards = [
     '1994-11-02',
     175,
     _goud,
-    'Civil Engineer',
+    3,
     subcaste: _ref(41, 'Gamalla'),
     nriCountry: _australia,
     code: 'GN-TS1A-A002',
   ),
-  _card(105, 'Divya Sree Kamma', 'bride', 24, '2001-06-18', 158, _kamma, 'Teacher'),
+  _card(105, 'Divya Sree Kamma', 'bride', 24, '2001-06-18', 158, _kamma, 6),
   _card(
     106,
     'Pranay Reddy',
@@ -327,11 +359,11 @@ final _cards = [
     '1995-03-09',
     180,
     _reddy,
-    'Bank Officer',
+    5,
     subcaste: _ref(12, 'Pakanati'),
   ),
-  _card(107, 'Kavya Gowda', 'bride', 27, '1998-09-25', 165, _vokkaliga, 'Chartered Accountant'),
-  _card(108, 'Rakesh Shetty', 'groom', 32, '1993-12-14', 177, _bunt, 'Business', nriCountry: _uae),
+  _card(107, 'Kavya Gowda', 'bride', 27, '1998-09-25', 165, _vokkaliga, 4),
+  _card(108, 'Rakesh Shetty', 'groom', 32, '1993-12-14', 177, _bunt, 7, nriCountry: _uae),
 ];
 
 /// Another agent's NRI profile, as an agent sees it before a contact request.
@@ -348,7 +380,7 @@ Map<String, dynamic> _detail102() => {
   'nationality': _india,
   'education': _ref(2, 'M.S. / M.Tech'),
   'education_details': 'Computer Science, Arizona State University',
-  'profession': _ref(1, 'Software Engineer'),
+  'profession': _profession(1),
   'profession_details': 'Senior engineer at a product company',
   'occupation_type': _ref(1, 'Private job'),
   'marital_status': _ref(1, 'Never married'),
@@ -378,7 +410,7 @@ Map<String, dynamic> _detail101() => {
   'nationality': _india,
   'education': _ref(1, 'B.Tech / B.E.'),
   'education_details': 'ECE, JNTU Hyderabad 2020',
-  'profession': _ref(1, 'Software Engineer'),
+  'profession': _profession(1),
   'occupation_type': _ref(1, 'Private job'),
   'marital_status': _ref(1, 'Never married'),
   'zodiac': {'id': 2, 'english_name': 'Taurus', 'indian_name': 'Vrishabha'},

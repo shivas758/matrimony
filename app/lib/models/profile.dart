@@ -236,7 +236,10 @@ class Profile {
 
   /// The registration form's education table, in level order. Public.
   final List<EducationLevel> educationLevels;
-  final MasterItem? profession;
+
+  /// The profession with its heading (SPEC §9.25 B). Show [ProfessionRef.label]
+  /// ("IT & Software › Software Developer / Engineer") everywhere.
+  final ProfessionRef? profession;
   final String? professionDetails;
 
   /// Private job, Government job, Business … (SPEC §9.7). Public.
@@ -517,7 +520,8 @@ class Profile {
 
   /// "B.Tech / B.E. — CSE, JNTU 2018"; either half alone when the other is empty.
   String? get educationLine => _withDetails(education?.name, educationDetails);
-  String? get professionLine => _withDetails(profession?.name, professionDetails);
+  /// "IT & Software › Software Developer / Engineer — Senior engineer at TCS".
+  String? get professionLine => _withDetails(profession?.label, professionDetails);
 
   static String? _withDetails(String? name, String? details) {
     final parts = [name, details].where((s) => s != null && s.isNotEmpty).toList();
@@ -598,7 +602,7 @@ class Profile {
             .whereType<Map<String, dynamic>>()
             .map(EducationLevel.fromJson)
             .toList(),
-        profession: _ref(j['profession']),
+        profession: ProfessionRef.fromJsonOrNull(j['profession']),
         professionDetails: j['profession_details'] as String?,
         occupationType: _ref(j['occupation_type']),
         workCountry: _ref(j['work_country']),

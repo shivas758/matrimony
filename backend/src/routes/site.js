@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config } from '../lib/config.js';
 import { escapeXml as esc } from '../lib/photos.js';
+import { TERMS_UPDATED, termsHtml } from '../lib/terms.js';
 import { phoneSchema } from '../lib/validate.js';
 import { createDeletionRequest } from '../lib/accountDeletion.js';
 
@@ -19,11 +20,18 @@ const DOWNLOADS = {
   'wedbook-matrimony.apk': 'Wedbook Matrimony',
   'wedbook-agent.apk': 'Wedbook Agent',
 };
-const UPDATED = '13 November 2026';
+const UPDATED = '30 November 2026';
 
 const fee = () => config.payments.profileFeeInr;
 const rupees = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 const biz = () => config.site.businessName;
+
+/** How the registration fee is paid with the configured provider (SPEC §9.20). */
+const upi = () => config.payments.provider !== 'razorpay';
+const payHow = () =>
+  upi()
+    ? 'Pay in the app by UPI to the UPI ID shown, then enter the 12-digit UPI reference (UTR); our team verifies it, usually within a few hours on working days.'
+    : 'Pay by UPI, debit / credit card or net banking through Razorpay.';
 
 const NAV = [
   ['/', 'Home'],
@@ -62,7 +70,7 @@ function layout(route, title, body) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#540729">
 <title>${esc(title)} — Wedbook Matrimony</title>
-<meta name="description" content="Wedbook Matrimony — matrimony profiles through trusted marriage bureau agents. Registration fee ${rupees(fee())} per profile.">
+<meta name="description" content="Wedbook Matrimony — matrimony profiles through marriage bureau agents known to you. Registration fee ${rupees(fee())} per profile.">
 <link rel="icon" type="image/png" href="/site/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -91,6 +99,7 @@ function layout(route, title, body) {
   h3 { font-size:1rem; margin: 18px 0 4px; color: var(--wine-deep); }
   .lead { color: var(--muted); margin-top:0; }
   .card { background:#fff; border-radius:18px; padding: 18px 20px; margin-top:16px; box-shadow: 0 6px 22px rgba(58,4,25,.06); }
+  .terms h2:first-child { margin-top: 0; }
   .hero { text-align:center; padding: 28px 20px; }
   .hero img { width:96px; height:96px; border-radius:22px; box-shadow: 0 8px 24px rgba(84,7,41,.25); }
   .btns { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px; }
@@ -139,7 +148,7 @@ siteRouter.get('/', send('/', 'Home', () => `
 <section class="card hero">
   <img src="/site/logo.png" alt="Wedbook Matrimony logo">
   <h1>Wedbook Matrimony</h1>
-  <p class="lead">Find a life partner through trusted marriage bureau agents. Families register one profile,
+  <p class="lead">Find a life partner through marriage bureau agents known to you. Families register one profile,
   their agent checks and approves it, and contact details are shared only when both sides agree.</p>
   ${downloadButtons()}
 </section>
@@ -150,16 +159,16 @@ siteRouter.get('/', send('/', 'Home', () => `
     <ol class="steps">
       <li>Install Wedbook Matrimony, verify your mobile number with a one-time code (OTP) and choose a password.</li>
       <li>Look around as a guest: photos, age, job, community and package.</li>
-      <li>Choose your marriage bureau agent and register your profile.</li>
-      <li>Pay the one-time registration fee of ${rupees(fee())} in the app.</li>
+      <li>Fill in your profile, choose a marriage bureau agent known to you and publish.</li>
+      <li>Pay the one-time registration fee of ${rupees(fee())} in the app — or enter a gift code from your agent.</li>
       <li>Your agent approves your profile — it goes live, and you can open full profiles and send interests.</li>
     </ol>
   </section>
   <section class="card">
     <h2 style="margin-top:0">Price</h2>
     <div class="price">${rupees(fee())}</div>
-    <p>One-time registration fee per profile. No subscription, no renewal. Pay by UPI, debit / credit card or
-    net banking through Razorpay. Installing the app and browsing as a guest are free.</p>
+    <p>One-time registration fee per profile. No subscription, no renewal. ${payHow()} Installing the app and
+    browsing as a guest are free.</p>
     <p><a href="/pricing">Pricing details</a> · <a href="/refunds">Refund policy</a></p>
   </section>
   <section class="card">
@@ -178,10 +187,12 @@ siteRouter.get('/about', send('/about', 'About us', () => `
   <b>${esc(biz())}</b>.</p>
   <p>It has two Android apps:</p>
   <ul>
-    <li><b>Wedbook Matrimony</b> — for families. Sign in with your mobile number, register one profile with
-    your agent's help, pay the ${rupees(fee())} registration fee, browse matching profiles and send interests.</li>
-    <li><b>Wedbook Agent</b> — for marriage bureau agents. Agents are approved by our admins; they manage
-    their families' profiles, approve new members, share masked profiles and handle contact requests.</li>
+    <li><b>Wedbook Matrimony</b> — for families. Sign up with your mobile number and a password, register one
+    profile with a marriage bureau agent known to you, pay the ${rupees(fee())} registration fee, browse matching
+    profiles and send interests.</li>
+    <li><b>Wedbook Agent</b> — for marriage bureau agents. Agents sign up in the app and are listed to families
+    once they have ${config.agents.approvalClients} live clients; they look after their families' profiles, approve
+    new members, share masked profiles and handle contact requests.</li>
   </ul>
   <p>Every profile belongs to an agent who knows the family. Profiles are shown to the communities the family
   chooses, and personal contact details are released only with approval — so families can search with
@@ -207,80 +218,50 @@ siteRouter.get('/pricing', send('/pricing', 'Pricing', () => `
     <li>Your profile is listed — once your agent approves it — to families and agents in the communities you choose.</li>
     <li>You can open full profiles, send interests, and see contact details when an interest is accepted.</li>
     <li>No subscription, no renewal, no hidden charges. One profile per account.</li>
-    <li>Paid inside the Wedbook Matrimony app by UPI, debit / credit card or net banking (Razorpay).
-    Your agent can also record a fee paid to them in cash.</li>
+    <li>${payHow()} Your agent can also record a fee paid to them in cash, and a gift code from your agent
+    makes the profile live without the fee.</li>
   </ul>
 </section>
 <section class="card">
   <h2 style="margin-top:0">Free</h2>
   <ul>
     <li>Installing Wedbook Matrimony, signing in, and browsing as a guest (photo, age, job, community, package).</li>
-    <li>Wedbook Agent for marriage bureau agents approved by our admins.</li>
+    <li>Wedbook Agent for marriage bureau agents, with their first ${config.communities.freeLimit} communities.</li>
+  </ul>
+  <h2>For agents</h2>
+  <ul>
+    <li>Each community beyond the first ${config.communities.freeLimit}: ${rupees(config.communities.extraFeeInr)}
+    once, paid by UPI in Wedbook Agent and added after our team verifies the payment.</li>
   </ul>
   <p>See the <a href="/refunds">Refund &amp; Cancellation policy</a> for when the fee is refunded.</p>
 </section>`));
 
-siteRouter.get('/terms', send('/terms', 'Terms & Conditions', () => `
+siteRouter.get('/terms', send('/terms', 'Terms & Conditions', () => {
+  // One text with the PDF (lib/terms.js, SPEC §9.25 D), filled from .env (SITE_*).
+  const s = config.site;
+  return `
 <h1>Terms &amp; Conditions</h1>
-<p class="updated">Last updated: ${UPDATED}</p>
-<section class="card">
-  <p>These terms apply to the Wedbook Matrimony and Wedbook Agent apps and this website, operated by
-  <b>${esc(biz())}</b> ("we", "us"). You accept them when you sign up (the apps ask you to tick a box), and by using
-  the apps.</p>
-  <h3>1. The service</h3>
-  <p>Wedbook lets families create matrimony profiles through marriage bureau agents, browse other profiles,
-  and express interest. Agents are independent marriage bureaus approved by our admins.</p>
-  <h3>2. Who may use it</h3>
-  <p>Profiles may only be created for people of legal marriageable age under Indian law, by the person
-  themselves or by a parent or guardian with their consent.</p>
-  <h3>3. Your account</h3>
-  <p>You sign in with your mobile number and your password; a one-time code verifies your number when you sign up
-  or reset the password. One account can hold one profile. Keep your password and phone secure; you are
-  responsible for activity on your account.</p>
-  <h3>4. Profile content</h3>
-  <p>Information and photos must be true, your own (or used with consent) and not misleading. Your agent
-  reviews and approves profiles. We may hide or remove a profile, or suspend an account, that breaks these
-  terms or the law.</p>
-  <h3>5. Fees</h3>
-  <p>A one-time registration fee of ${rupees(fee())} per profile applies (see <a href="/pricing">Pricing</a>).
-  Refunds follow our <a href="/refunds">Refund &amp; Cancellation policy</a>.</p>
-  <h3>6. Respectful use</h3>
-  <p>Use other members' details only to consider a marriage proposal. Harassment, spam, collecting data,
-  or sharing contact details outside the purpose of matchmaking is not allowed.</p>
-  <h3>7. Objectionable content — not allowed</h3>
-  <p>You must not post, upload or send anything that is:</p>
-  <ul>
-    <li>nudity, sexual or sexually suggestive content;</li>
-    <li>hateful, discriminatory or abusive towards any person or group (including by caste, religion, gender or
-    origin), or threatening, harassing or bullying;</li>
-    <li>a fake profile, or impersonates someone, or uses another person's photos or details without their consent;</li>
-    <li>about a person below the legal marriageable age;</li>
-    <li>a scam, fraud, request for money, or advertising;</li>
-    <li>violent, illegal, or encouraging illegal activity.</li>
-  </ul>
-  <p>We remove such content and may suspend or close the accounts involved, and report illegal content to the
-  authorities.</p>
-  <h3>8. Reporting and blocking</h3>
-  <p>On any profile, tap <b>⋮ → Report profile</b> to tell us about a problem, or <b>⋮ → Block</b> to stop seeing it
-  (in Wedbook Matrimony the other family also stops seeing yours). Blocked profiles can be unblocked from the app's
-  settings. Our admins review reports promptly — we aim to act within 24 hours — and may hide the profile or suspend
-  the account. You can also <a href="/contact">contact us</a>.</p>
-  <h3>9. No guarantee</h3>
-  <p>We do not guarantee a match or marriage, and we do not verify every statement in a profile. Please make
-  your own enquiries before any commitment.</p>
-  <h3>10. Liability</h3>
-  <p>The service is provided "as is". To the extent the law allows, our liability for any claim is limited
-  to the fee you paid us for the profile concerned.</p>
-  <h3>11. Changes and law</h3>
-  <p>We may update these terms; the date above shows the latest version. These terms are governed by the laws
-  of India, and the courts at the place of our registered address have jurisdiction.</p>
-  <h3>12. Contact</h3>
-  <ul class="plain">${contactItems()}</ul>
-</section>`));
+<p class="updated">Last updated: ${TERMS_UPDATED}</p>
+<section class="card terms">${termsHtml({
+    business: esc(biz()),
+    address: s.address ? esc(s.address).replace(/\n/g, ', ') : '',
+    email: s.email ? `<a href="mailto:${esc(s.email)}">${esc(s.email)}</a>` : '',
+    phone: s.phone ? `<a href="tel:+91${esc(s.phone)}">+91 ${esc(s.phone)}</a>` : '',
+    grievance: s.grievanceOfficer ? esc(s.grievanceOfficer) : '',
+    courts: s.courtCity ? `the courts at ${esc(s.courtCity)}` : 'the courts at the place of our registered address',
+    fee: fee(),
+    communityFee: config.communities.extraFeeInr,
+    freeCommunities: config.communities.freeLimit,
+    approvalClients: config.agents.approvalClients,
+    giftCodes: config.agents.giftCodesPerAgent,
+    link: (href, label) => `<a href="${href}">${label}</a>`,
+  })}
+</section>`;
+}));
 
 // ---- privacy policies, one per app (SPEC §9.21) ------------------------------------
 
-const POLICY_DATE = '13 November 2026';
+const POLICY_DATE = '30 November 2026';
 
 const POLICY = {
   matrimony: {
@@ -324,9 +305,10 @@ const POLICY = {
     <ul>
       <li><b>Your agent account:</b> name, mobile number (verified by OTP), password (stored only as a one-way hash),
       agency name, city, State, your agent code and the communities you work with.</li>
-      <li><b>Profiles you add for families:</b> the same matrimony details and photos the families give you (name, date
-      and time of birth, community, education, work, income, family and contact details, photos). <b>You must have the
-      family's consent</b> before adding their profile.</li>
+      <li><b>Your clients' profiles:</b> the matrimony details and photos families enter in Wedbook Matrimony or through
+      your registration link, and any corrections you make (name, date and time of birth, community, education, work,
+      income, family and contact details, photos). <b>You must have the family's consent</b> before you change or share
+      their profile.</li>
       <li><b>Your activity:</b> contact requests, approvals, holds, shortlists, shares (every share is logged) and
       decisions on your clients.</li>
       <li><b>Payments:</b> amount, date and status of community fees, and the UPI reference number (UTR) you type. We
@@ -415,7 +397,7 @@ function privacyPolicy(key) {
 
   <h3>Security</h3>
   <p>All traffic is encrypted (HTTPS). Passwords are stored only as one-way hashes, photos are served only to
-  signed-in users (public copies are watermarked), new agents are activated by an admin, and every share and contact
+  signed-in users (public copies are watermarked), new agents see only their own clients until they have 10 live clients, and every share and contact
   approval is logged.</p>
 
   <h3>Changes</h3>
@@ -447,7 +429,8 @@ siteRouter.get('/refunds', send('/refunds', 'Refund & Cancellation', () => `
 <h1>Refund &amp; Cancellation Policy</h1>
 <p class="updated">Last updated: ${UPDATED}</p>
 <section class="card">
-  <p>This policy covers the one-time profile registration fee of ${rupees(fee())}.</p>
+  <p>This policy covers the one-time profile registration fee of ${rupees(fee())} and the one-time fee of
+  ${rupees(config.communities.extraFeeInr)} agents pay for each extra community.</p>
   <h3>Before your profile is approved</h3>
   <p>You can cancel and get a <b>full refund</b> at any time until your agent approves your profile and it goes
   live. Ask your agent, or contact us with your registered mobile number.</p>
@@ -456,11 +439,18 @@ siteRouter.get('/refunds', send('/refunds', 'Refund & Cancellation', () => `
   <h3>Double or failed payments</h3>
   <ul>
     <li>If you were charged twice for the same profile, the extra payment is always refunded in full.</li>
-    <li>If money was deducted but the app shows the payment did not complete, it is either confirmed within a few
-    minutes or returned automatically to your account by the bank / Razorpay.</li>
+    ${upi()
+      ? `<li>If money left your account but the app says the payment could not be verified, contact us with the UPI
+    reference (UTR) — we check it with our bank and either confirm the payment or refund it.</li>`
+      : `<li>If money was deducted but the app shows the payment did not complete, it is either confirmed within a few
+    minutes or returned automatically to your account by the bank / Razorpay.</li>`}
   </ul>
+  <h3>Extra communities (agents)</h3>
+  <p>If our team does not approve a community you paid for, the fee is refunded in full.</p>
   <h3>How refunds are paid</h3>
-  <p>Refunds go back to the original payment method (UPI, card or bank account) through Razorpay, usually within
+  <p>${upi()
+    ? 'Refunds are sent by UPI or bank transfer to the account the payment came from'
+    : 'Refunds go back to the original payment method (UPI, card or bank account) through Razorpay'}, usually within
   5–7 working days after we process them.</p>
   <h3>Cancelling a profile</h3>
   <p>An unpaid profile can be deleted in the app at any time. A paid profile is deleted with your agent's approval.</p>
@@ -474,7 +464,9 @@ siteRouter.get('/shipping', send('/shipping', 'Shipping & Delivery', () => `
 <section class="card">
   <p>Wedbook is a digital service — nothing is shipped.</p>
   <ul>
-    <li>Your payment is confirmed in the app straight away.</li>
+    <li>${upi()
+      ? 'Your payment is confirmed in the app once our team has verified the UPI reference — usually within a few hours on working days.'
+      : 'Your payment is confirmed in the app straight away.'}</li>
     <li>Your profile goes live as soon as your marriage bureau agent approves it; you are notified in the app.</li>
     <li>From then on you can open full profiles and send interests from the app.</li>
   </ul>

@@ -3131,6 +3131,82 @@ async function main() {
       return t.body?.agent?.must_change_password === true;
     })());
   }
+  // ---------------------------------------------------------------- professions under headings
+  step('49. Professions under headings (SPEC §9.25 B): masters, label, heading filter, admin, web form');
+  {
+    const ms = (await api('GET', '/api/masters')).body;
+    const groups = ms.profession_groups ?? [];
+    assertTrue('masters have profession_groups (≥ 12 headings)', groups.length >= 12, `got ${groups.length}`);
+    check('… IT & Software first', 'IT & Software', groups[0]?.name);
+    assertTrue('… Not Working / Others among them', groups.some((g) => g.name === 'Not Working / Others'));
+    const groupIds = new Set(groups.map((g) => g.id));
+    check('every profession sits under a listed heading', 0, ms.professions.filter((p) => !groupIds.has(p.group_id)).length);
+    const order = groups.map((g) => g.id);
+    assertTrue('professions come heading by heading', ms.professions.every((p, i, a) => i === 0 || order.indexOf(a[i - 1].group_id) <= order.indexOf(p.group_id)));
+    const nameOf = Object.fromEntries(groups.map((g) => [g.id, g.name]));
+    const profRow = ms.professions.find((p) => p.id === PROF);
+    const PROF_GROUP = profRow?.group_id;
+    const label = `${nameOf[PROF_GROUP]} › ${profRow?.name}`;
+    const otherGroup = groups.find((g) => g.id !== PROF_GROUP && ms.professions.some((p) => p.group_id === g.id));
+    const otherProf = ms.professions.find((p) => p.group_id === otherGroup?.id);
+
+    // The profile's profession carries its heading and the label.
+    const pv = (await api('GET', `/api/profiles/${SECRET_ID}`, W2)).body?.profile;
+    check('profile.profession.name is the profession alone', profRow?.name, pv?.profession?.name);
+    check('… group is the heading', `${PROF_GROUP}|${nameOf[PROF_GROUP]}`, `${pv?.profession?.group?.id}|${pv?.profession?.group?.name}`);
+    check('… label = "Heading › Profession"', label, pv?.profession?.label);
+
+    // Filters: a heading = every profession under it; with profession_id = any of.
+    check('a heading filter finds it', true, await finds(W2, `profession_group_id=${PROF_GROUP}`));
+    check('… another heading does not', false, await finds(W2, `profession_group_id=${otherGroup?.id}`));
+    check('… a profession of another heading does not', false, await finds(W2, `profession_id=${otherProf?.id}`));
+    check('heading OR profession: its heading + another profession', true, await finds(W2, `profession_id=${otherProf?.id}&profession_group_id=${PROF_GROUP}`));
+    check('… its profession + another heading', true, await finds(W2, `profession_id=${PROF}&profession_group_id=${otherGroup?.id}`));
+    check('a junk heading id is ignored, like every id filter', 200, (await api('GET', '/api/profiles?profession_group_id=abc', W2)).status);
+
+    // The heading is part of the profession detail (SPEC §9.18 D).
+    const withJob = [...HIDE, 'profession'];
+    check('the family hides the profession', 200, (await api('PATCH', `/api/profiles/${SECRET_ID}`, W1, { hidden_fields: withJob })).status);
+    check('… then a heading filter no longer matches for others', false, await finds(W2, `profession_group_id=${PROF_GROUP}`));
+    // (W2 holds an approved contact request from step 44, so it may read it; a share never does.)
+    const hiddenShare = await api('POST', `/api/profiles/${SECRET_ID}/share`, W1, { method: 'link' });
+    assertTrue('… nor does a share print it', hiddenShare.status === 200 && !hiddenShare.body?.summary?.includes(profRow?.name), hiddenShare.body?.summary);
+    check('… the uploader still finds it by heading', true, await finds(W1, `profession_group_id=${PROF_GROUP}`));
+    check('… restored', 200, (await api('PATCH', `/api/profiles/${SECRET_ID}`, W1, { hidden_fields: HIDE })).status);
+
+    // Shares, the public page and the guest card print the label.
+    const sh = await api('POST', `/api/profiles/${SECRET_ID}/share`, W1, { method: 'link' });
+    assertTrue('the share summary has "Heading › Profession"', sh.body?.summary?.includes(label), sh.body?.summary);
+    const pg = await raw(sh.body?.share_url);
+    assertTrue('… so does the public page', pg.text.includes(`${nameOf[PROF_GROUP].replace(/&/g, '&amp;')} › ${profRow?.name}`));
+
+    // Admin: headings are a master; a profession needs one and can move.
+    const gName = `Test Heading ${Date.now() % 100000}`;
+    const g1 = await api('POST', '/api/admin/masters/profession_groups', ADMIN, { name: gName });
+    check('admin adds a heading 201', 201, g1.status);
+    check('… a duplicate heading 409', 409, (await api('POST', '/api/admin/masters/profession_groups', ADMIN, { name: gName })).status);
+    check('… renamed', `${gName} B`, (await api('PATCH', `/api/admin/masters/profession_groups/${g1.body?.row?.id}`, ADMIN, { name: `${gName} B` })).body?.row?.name);
+    const pName = `Test Profession ${Date.now() % 100000}`;
+    const noGroup = await api('POST', '/api/admin/masters/professions', ADMIN, { name: pName });
+    check('a profession without a heading 400', 400, noGroup.status);
+    check('… a profession under an unknown heading 400', 400, (await api('POST', '/api/admin/masters/professions', ADMIN, { name: pName, group_id: 999999 })).status);
+    const p1 = await api('POST', '/api/admin/masters/professions', ADMIN, { name: pName, group_id: g1.body?.row?.id });
+    check('a profession under the new heading 201', `201|${g1.body?.row?.id}`, `${p1.status}|${p1.body?.row?.group_id}`);
+    check('… moved to another heading', PROF_GROUP, (await api('PATCH', `/api/admin/masters/professions/${p1.body?.row?.id}`, ADMIN, { group_id: PROF_GROUP })).body?.row?.group_id);
+    check('… not to an unknown one', 400, (await api('PATCH', `/api/admin/masters/professions/${p1.body?.row?.id}`, ADMIN, { group_id: 999999 })).status);
+    check('… back under the test heading', g1.body?.row?.id, (await api('PATCH', `/api/admin/masters/professions/${p1.body?.row?.id}`, ADMIN, { group_id: g1.body?.row?.id })).body?.row?.group_id);
+    const listed = async (token, qs = '') => (await api('GET', `/api/masters${qs}`, token)).body?.professions?.some((p) => p.id === p1.body?.row?.id);
+    check('it is offered', true, await listed(null));
+    check('switching the heading off hides its professions', 200, (await api('PATCH', `/api/admin/masters/profession_groups/${g1.body?.row?.id}`, ADMIN, { active: false })).status);
+    check('… from the pickers', false, await listed(null));
+    check('… but the admin editor still lists it', true, await listed(ADMIN, '?include_inactive=true'));
+    check('an agent cannot add headings', 403, (await api('POST', '/api/admin/masters/profession_groups', W2, { name: 'Nope' })).status);
+
+    // The registration web form groups them, headings as labels.
+    const regForm = await raw((await api('GET', '/api/clients/registration-link', W1)).body?.url);
+    assertTrue('the web form lists professions in <optgroup>s', regForm.text.includes(`<optgroup label="${nameOf[groups[0].id].replace(/&/g, '&amp;')}">`));
+  }
+
   // ---------------------------------------------------------------- summary
   const total = pass + failures.length;
   console.log(`\n${bold(`====== ${pass}/${total} passed ======`)}`);

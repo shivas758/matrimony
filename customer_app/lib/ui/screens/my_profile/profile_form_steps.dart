@@ -298,13 +298,25 @@ class _ProfessionalStep extends StatelessWidget {
           onChanged: (v) => f._update(() => f._occupationTypeId = v),
         ),
         _gap,
-        _MasterDropdown(
-          label: S.occupation,
-          icon: Icons.work_outline_rounded,
-          items: masters.professions,
-          value: f._professionId,
-          onChanged: (v) => f._update(() => f._professionId = v),
-        ),
+        // Professions under their headings (SPEC §9.25 B): a heading is a
+        // section header, only a profession can be picked; the field reads
+        // "Heading › Profession". An older server: the plain list.
+        if (masters.hasProfessionGroups)
+          SearchablePickerField.grouped(
+            label: S.occupation,
+            icon: Icons.work_outline_rounded,
+            groups: professionPickGroups(masters),
+            value: f._professionId,
+            onChanged: (v) => f._update(() => f._professionId = v),
+          )
+        else
+          _MasterDropdown(
+            label: S.occupation,
+            icon: Icons.work_outline_rounded,
+            items: masters.professions,
+            value: f._professionId,
+            onChanged: (v) => f._update(() => f._professionId = v),
+          ),
         _gap,
         TextFormField(
           controller: f._profDetails,

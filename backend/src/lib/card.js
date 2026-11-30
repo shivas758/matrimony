@@ -95,7 +95,8 @@ export function publicRows(profile, { maxDetail = Infinity } = {}) {
     ['Nationality', profile.nationality?.name],
     ['Education', withDetails(profile.education?.name, trim(profile.education_details))],
     ['Qualifications', qualificationsLabel(profile, trim)],
-    ['Profession', withDetails(profile.profession?.name, trim(profile.profession_details))],
+    // "Heading › Profession" (SPEC §9.25 B).
+    ['Profession', withDetails(profile.profession?.label ?? profile.profession?.name, trim(profile.profession_details))],
     ['Occupation type', profile.occupation_type?.name],
     // Public coarse location. For NRI profiles the 'NRI' row carries the country.
     ['Works in', !profile.is_nri ? profile.work_country?.name : null],
@@ -143,13 +144,19 @@ export async function renderProfileCard(profile, { agencyLabel } = {}) {
   parts.push(`<rect x="${PAD}" y="${y}" width="72" height="4" rx="2" fill="${GOLD_LIGHT}"/>`);
   y += 44;
 
+  // The value column is ~44 characters wide: a longer value ("Heading ›
+  // Profession — details", SPEC §9.25 B) takes a second line, cut short after it.
+  const VALUE_CHARS = 44;
   for (const [k, v] of rows) {
     if (y > textBottom) break;
-    parts.push(
-      `<text x="${PAD}" y="${y}" font-family="${FONT}" font-size="26" fill="${MUTED}">${escapeXml(k)}</text>`,
-      `<text x="${PAD + 300}" y="${y}" font-family="${FONT}" font-size="27" fill="${INK}">${escapeXml(v)}</text>`,
-    );
-    y += ROW_STEP;
+    let lines = wrap(v, VALUE_CHARS);
+    if (lines.length > 2) lines = [lines[0], `${lines.slice(1).join(' ').slice(0, VALUE_CHARS - 1)}…`];
+    if (lines.length > 1 && y + ROW_STEP > textBottom) lines = [`${lines[0].slice(0, VALUE_CHARS - 1)}…`];
+    parts.push(`<text x="${PAD}" y="${y}" font-family="${FONT}" font-size="26" fill="${MUTED}">${escapeXml(k)}</text>`);
+    for (const line of lines) {
+      parts.push(`<text x="${PAD + 300}" y="${y}" font-family="${FONT}" font-size="27" fill="${INK}">${escapeXml(line)}</text>`);
+      y += ROW_STEP;
+    }
   }
 
   if (profile.about) {

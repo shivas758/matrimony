@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../models/master_data.dart';
 import '../../../models/profile.dart';
 import '../../../state/masters_state.dart';
 import '../../../state/profile_filters.dart';
 import '../../strings.dart';
 import '../../widgets/common.dart';
+import '../../widgets/grouped_picker.dart';
 import '../../widgets/searchable_lists.dart';
 
 /// Bottom sheet with the age/height sliders and multi-select chips (SPEC §5
 /// screen 3). Long chip lists get a search field and long multi choices open
-/// the searchable picker (SPEC §9.23 E).
+/// the searchable picker (SPEC §9.23 E). Professions open the grouped picker,
+/// where a whole heading can be ticked (SPEC §9.25 B).
 class FilterSheet extends StatefulWidget {
   const FilterSheet({super.key, required this.initial, this.showStatusFilter = false});
 
@@ -36,9 +39,17 @@ class FilterSheet extends StatefulWidget {
 }
 
 class _FilterSheetState extends State<FilterSheet> {
-  late ProfileFilters _f = widget.initial;
+  // Professions or headings that no longer exist are dropped silently
+  // (SPEC §9.25 B) — again on Apply, in case the lists were still loading.
+  late ProfileFilters _f;
   late final TextEditingController _city =
       TextEditingController(text: widget.initial.city ?? '');
+
+  @override
+  void initState() {
+    super.initState();
+    _f = widget.initial.withKnownProfessions(context.read<MastersState>().data);
+  }
 
   @override
   void dispose() {
@@ -55,6 +66,52 @@ class _FilterSheetState extends State<FilterSheet> {
   String get _heightTitle => _f.isHeightDefault
       ? '${S.heightRange}: any'
       : '${S.heightRange}: ${Profile.feetInches(_f.heightMin)} – ${Profile.feetInches(_f.heightMax)}';
+
+  /// The profession filter: chips — "IT & Software (all)" for a ticked
+  /// heading, the name for a single profession — and the grouped picker.
+  Widget _professionField(BuildContext context, MasterData masters) {
+    final chips = <PickerChip>[
+      for (final s in masters.professionSections())
+        if (s.group != null && _f.professionGroupIds.contains(s.group!.id))
+          PickerChip(
+            key: 'group-${s.group!.id}',
+            label: S.headingAllChip(s.group!.name),
+            onDeleted: () => setState(() => _f = _f.copyWith(
+                  professionGroupIds: {..._f.professionGroupIds}..remove(s.group!.id),
+                )),
+          )
+        else
+          for (final p in s.professions)
+            if (_f.professionIds.contains(p.id))
+              PickerChip(
+                key: 'profession-${p.id}',
+                label: p.name,
+                onDeleted: () => setState(() => _f = _f.copyWith(
+                      professionIds: {..._f.professionIds}..remove(p.id),
+                    )),
+              ),
+    ];
+    return PickerChipsField(
+      key: const ValueKey('profession-filter'),
+      icon: Icons.work_outline_rounded,
+      hint: S.anyProfession,
+      chips: chips,
+      onTap: () async {
+        final next = await showGroupedMultiPickerSheet(
+          context,
+          title: S.profession,
+          groups: professionPickerGroups(masters),
+          selected: GroupedSelection(groups: _f.professionGroupIds, options: _f.professionIds),
+        );
+        if (next != null) {
+          setState(() => _f = _f.copyWith(
+                professionGroupIds: next.groups,
+                professionIds: next.options,
+              ));
+        }
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -189,14 +246,21 @@ class _FilterSheetState extends State<FilterSheet> {
                         educationIds: _toggle(_f.educationIds, id),
                       )),
                 ),
-                _ChipGroup(
-                  title: S.profession,
-                  options: masterOptions(masters.professions),
-                  selected: _f.professionIds,
-                  onToggle: (id) => setState(() => _f = _f.copyWith(
-                        professionIds: _toggle(_f.professionIds, id),
-                      )),
-                ),
+                // Professions under their headings (SPEC §9.25 B); an older
+                // server without headings keeps the flat chips.
+                if (masters.hasProfessionGroups && masters.professions.isNotEmpty) ...[
+                  const SectionHeader(S.profession),
+                  _professionField(context, masters),
+                  const SizedBox(height: 20),
+                ] else
+                  _ChipGroup(
+                    title: S.profession,
+                    options: masterOptions(masters.professions),
+                    selected: _f.professionIds,
+                    onToggle: (id) => setState(() => _f = _f.copyWith(
+                          professionIds: _toggle(_f.professionIds, id),
+                        )),
+                  ),
                 _ChipGroup(
                   title: S.occupationType,
                   options: masterOptions(masters.occupationTypes),
@@ -417,7 +481,7 @@ class _FilterSheetState extends State<FilterSheet> {
                   final city = _city.text.trim();
                   Navigator.pop(
                     context,
-                    _f.copyWith(city: city, clearCity: city.isEmpty),
+                    _f.copyWith(city: city, clearCity: city.isEmpty).withKnownProfessions(masters),
                   );
                 },
                 child: const Text(S.apply),

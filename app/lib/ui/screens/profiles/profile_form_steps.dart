@@ -268,13 +268,25 @@ extension _ProfileFormSteps on _ProfileFormScreenState {
         onChanged: (v) => _set(() => _occupationTypeId = v),
       ),
       const SizedBox(height: 16),
-      _MasterDropdown(
-        label: S.profession,
-        icon: Icons.work_outline_rounded,
-        items: masters.professions,
-        value: _professionId,
-        onChanged: (v) => _set(() => _professionId = v),
-      ),
+      // Professions under their headings (SPEC §9.25 B): the headings are
+      // section rows of the picker, not choices; the field reads
+      // "Heading › Profession". An older server without headings: flat list.
+      if (masters.hasProfessionGroups)
+        GroupedSelectField(
+          label: S.profession,
+          icon: Icons.work_outline_rounded,
+          groups: professionPickerGroups(masters),
+          value: _professionId,
+          onChanged: (v) => _set(() => _professionId = v),
+        )
+      else
+        _MasterDropdown(
+          label: S.profession,
+          icon: Icons.work_outline_rounded,
+          items: masters.professions,
+          value: _professionId,
+          onChanged: (v) => _set(() => _professionId = v),
+        ),
       const SizedBox(height: 12),
       TextFormField(
         controller: _profDetails,

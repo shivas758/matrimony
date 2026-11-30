@@ -24,6 +24,10 @@ export const listQuerySchema = z.object({
   subcaste_id: idListQuery,
   education_id: idListQuery,
   profession_id: idListQuery,
+  // A whole heading (SPEC §9.25 B): every profession under it. Combined
+  // with profession_id as "any of" — ticking IT & Software and Doctor
+  // finds both.
+  profession_group_id: idListQuery,
   occupation_type_id: idListQuery,
   marital_status_id: idListQuery,
   complexion_id: idListQuery,
@@ -90,7 +94,22 @@ export function applyListFilters(f, add, viewer) {
   if (f.community_id) guarded('community', 'p.community_id = ANY($#::int[])', f.community_id);
   if (f.subcaste_id) guarded('subcaste', 'p.subcaste_id = ANY($#::int[])', f.subcaste_id);
   if (f.education_id) guarded('education', 'p.education_id = ANY($#::int[])', f.education_id);
-  if (f.profession_id) guarded('profession', 'p.profession_id = ANY($#::int[])', f.profession_id);
+  if (f.profession_id && f.profession_group_id) {
+    guarded(
+      'profession',
+      '(p.profession_id = ANY($#::int[]) OR p.profession_id IN (SELECT id FROM professions WHERE group_id = ANY($#::int[])))',
+      f.profession_id,
+      f.profession_group_id,
+    );
+  } else if (f.profession_id) {
+    guarded('profession', 'p.profession_id = ANY($#::int[])', f.profession_id);
+  } else if (f.profession_group_id) {
+    guarded(
+      'profession',
+      'p.profession_id IN (SELECT id FROM professions WHERE group_id = ANY($#::int[]))',
+      f.profession_group_id,
+    );
+  }
   if (f.occupation_type_id) guarded('profession', 'p.occupation_type_id = ANY($#::int[])', f.occupation_type_id);
   if (f.marital_status_id) guarded('marital_status', 'p.marital_status_id = ANY($#::int[])', f.marital_status_id);
   if (f.complexion_id) guarded('complexion', 'p.complexion_id = ANY($#::int[])', f.complexion_id);

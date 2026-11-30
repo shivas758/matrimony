@@ -143,10 +143,13 @@ class ProfileCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   // NRI country / work country (SPEC §9.8) — never a protected
                   // field (native place, work place, place abroad). When there
-                  // is no public location, the profession fills the line.
+                  // is no public location, the profession fills the line:
+                  // "Heading › Profession" (SPEC §9.25 B), or the profession
+                  // alone when the whole label would not fit the narrow card.
                   _Line(
                     icon: profile.isNri ? Icons.public_rounded : Icons.place_rounded,
-                    text: place ?? (profile.profession?.name ?? '—'),
+                    text: place ?? (profile.profession?.label ?? '—'),
+                    fallbackText: place == null ? profile.profession?.name : null,
                     style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     trailing: profile.isNri
                         ? const StatusChip(label: 'NRI', color: Color(0xFF00695C), icon: Icons.flight_takeoff_rounded)
@@ -163,19 +166,23 @@ class ProfileCard extends StatelessWidget {
 }
 
 class _Line extends StatelessWidget {
-  const _Line({required this.icon, required this.text, this.style, this.trailing});
+  const _Line({required this.icon, required this.text, this.style, this.trailing, this.fallbackText});
 
   final IconData icon;
   final String text;
   final TextStyle? style;
   final Widget? trailing;
 
+  /// Shown instead of [text] when [text] does not fit on the one line (still
+  /// ellipsized if it does not fit either).
+  final String? fallbackText;
+
   @override
   Widget build(BuildContext context) => Row(
         children: [
           Icon(icon, size: 14, color: AppColors.gold),
           const SizedBox(width: 5),
-          Expanded(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style)),
+          Expanded(child: FitText(text, fallback: fallbackText, style: style)),
           if (trailing != null) ...[const SizedBox(width: 6), trailing!],
         ],
       );

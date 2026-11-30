@@ -51,17 +51,22 @@ class ProfileChipRow extends StatelessWidget {
   }
 }
 
-/// The six most useful facts as a two-column tile grid.
+/// The six most useful facts as a two-column tile grid. The profession —
+/// "Heading › Profession" (SPEC §9.25 B), too long for half a row — takes a
+/// row of its own, in its place among the others.
 class ProfileFactGrid extends StatelessWidget {
   const ProfileFactGrid({super.key, required this.profile});
 
   final Profile profile;
 
+  /// Marks the profession among the facts.
+  static const _professionIcon = Icons.work_outline_rounded;
+
   List<(IconData, String, String)> _facts(Profile p) {
     final all = <(IconData, String, String)>[
       if (p.heightLabel != null) (Icons.straighten_rounded, S.height, p.heightLabel!),
       if (p.education != null) (Icons.school_rounded, S.education, p.education!.name),
-      if (p.profession != null) (Icons.work_outline_rounded, S.profession, p.profession!.name),
+      if (p.profession != null) (_professionIcon, S.profession, p.profession!.label),
       if (p.religion != null) (Icons.temple_hindu_rounded, S.religion, p.religion!.name),
       if (p.motherTongue != null) (Icons.translate_rounded, S.motherTongue, p.motherTongue!.name),
       if (p.foodHabit != null) (Icons.restaurant_rounded, S.foodHabit, p.foodHabit!.name),
@@ -77,20 +82,34 @@ class ProfileFactGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final facts = _facts(profile);
     if (facts.isEmpty) return const SizedBox.shrink();
-    return GridView(
-      shrinkWrap: true,
-      padding: EdgeInsets.zero,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        // Room for the label and a value of two lines whatever the screen
-        // width or the text size (a width-based ratio clipped the second
-        // line on a narrow phone).
-        mainAxisExtent: MediaQuery.textScalerOf(context).scale(52) + 26,
-      ),
-      children: [for (final f in facts) FactTile(icon: f.$1, label: f.$2, value: f.$3)],
+    Widget grid(Iterable<(IconData, String, String)> part) => GridView(
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            // Room for the label and a value of two lines whatever the screen
+            // width or the text size (a width-based ratio clipped the second
+            // line on a narrow phone).
+            mainAxisExtent: MediaQuery.textScalerOf(context).scale(52) + 26,
+          ),
+          children: [for (final f in part) FactTile(icon: f.$1, label: f.$2, value: f.$3)],
+        );
+
+    final at = facts.indexWhere((f) => f.$1 == _professionIcon);
+    if (at < 0) return grid(facts);
+    final before = facts.take(at);
+    final after = facts.skip(at + 1);
+    final job = facts[at];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (before.isNotEmpty) ...[grid(before), const SizedBox(height: 10)],
+        FactTile(icon: job.$1, label: job.$2, value: job.$3),
+        if (after.isNotEmpty) ...[const SizedBox(height: 10), grid(after)],
+      ],
     );
   }
 }
@@ -139,7 +158,7 @@ class ProfilePublicCards extends StatelessWidget {
       // The education table (SPEC §9.7): one row per filled level.
       for (final lv in p.educationLevels) DetailRow(label: lv.level.label, value: _levelValue(lv)),
       if (_has(p.educationDetails)) DetailRow(label: S.educationDetails, value: p.educationDetails!),
-      if (p.profession != null) DetailRow(label: S.profession, value: p.profession!.name),
+      if (p.profession != null) DetailRow(label: S.profession, value: p.profession!.label),
       if (p.occupationType != null) DetailRow(label: S.occupationType, value: p.occupationType!.name),
       if (_has(p.professionDetails))
         DetailRow(label: S.professionDetails, value: p.professionDetails!),

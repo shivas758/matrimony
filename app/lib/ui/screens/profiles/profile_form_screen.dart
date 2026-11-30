@@ -17,6 +17,7 @@ import '../../../state/profile_form_logic.dart';
 import '../../strings.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/grouped_picker.dart';
 import '../../widgets/photo_picker.dart';
 import '../../widgets/privacy_card.dart';
 import '../../widgets/searchable_lists.dart';

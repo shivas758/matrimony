@@ -18,6 +18,8 @@ import '../../widgets/searchable_list.dart';
 /// removable chips — that opens the picker sheet with a search box,
 /// checkboxes and Done; the countries always open the picker. So the sheet
 /// scrolls a screen or two at most, however long the master lists are.
+/// Professions sit under their headings, and a whole heading can be ticked
+/// (SPEC §9.25 B, [GroupedMultiPickerField] → `profession_group_id`).
 class FilterSheet extends StatefulWidget {
   const FilterSheet({super.key, required this.initial, required this.communities, this.guest = false});
 
@@ -52,6 +54,7 @@ class FilterSheet extends StatefulWidget {
 class _FilterSheetState extends State<FilterSheet> {
   late BrowseFilters _f = widget.initial;
   late final TextEditingController _city = TextEditingController(text: widget.initial.city ?? '');
+  bool _professionsChecked = false;
 
   @override
   void dispose() {
@@ -82,6 +85,16 @@ class _FilterSheetState extends State<FilterSheet> {
   Widget build(BuildContext context) {
     final masters = context.watch<MastersState>().data;
     final theme = Theme.of(context);
+    // A saved profession or heading the masters no longer list (switched off
+    // or removed by an admin) is let go silently (SPEC §9.25 B) — once the
+    // masters are in.
+    if (!_professionsChecked && masters.professions.isNotEmpty) {
+      _professionsChecked = true;
+      _f = _f.withKnownProfessions(
+        professions: {for (final p in masters.professions) p.id},
+        groups: {for (final g in masters.professionGroups) g.id},
+      );
+    }
     final communities = widget.communities.isEmpty ? masters.communities : widget.communities;
     // Subcastes scoped to the selected communities, or to every offered
     // community when none is selected (SPEC §5 / §9.11).
@@ -176,13 +189,29 @@ class _FilterSheetState extends State<FilterSheet> {
                   selected: _f.educationIds,
                   onChanged: (next) => setState(() => _f = _f.copyWith(educationIds: next)),
                 ),
-                FilterChoiceGroup(
-                  title: S.profession,
-                  icon: Icons.work_outline_rounded,
-                  options: pickOptionsOf(masters.professions),
-                  selected: _f.professionIds,
-                  onChanged: (next) => setState(() => _f = _f.copyWith(professionIds: next)),
-                ),
+                // Professions under their headings (SPEC §9.25 B): a whole
+                // heading can be ticked too. An older server has no headings
+                // — the plain list then.
+                if (masters.hasProfessionGroups) ...[
+                  const SectionHeader(S.profession),
+                  GroupedMultiPickerField(
+                    title: S.profession,
+                    icon: Icons.work_outline_rounded,
+                    groups: professionPickGroups(masters),
+                    selection: GroupedSelection(groupIds: _f.professionGroupIds, ids: _f.professionIds),
+                    onChanged: (next) => setState(
+                      () => _f = _f.copyWith(professionIds: next.ids, professionGroupIds: next.groupIds),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                ] else
+                  FilterChoiceGroup(
+                    title: S.profession,
+                    icon: Icons.work_outline_rounded,
+                    options: pickOptionsOf(masters.professions),
+                    selected: _f.professionIds,
+                    onChanged: (next) => setState(() => _f = _f.copyWith(professionIds: next)),
+                  ),
                 FilterChoiceGroup(
                   title: S.occupationType,
                   icon: Icons.badge_outlined,

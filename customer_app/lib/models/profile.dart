@@ -142,6 +142,38 @@ class EducationLevelEntry {
       };
 }
 
+/// A profile's profession (SPEC §9.25 B): `{id, name, group: {id, name} |
+/// null, label}`. [name] is the profession alone; [label] is what every
+/// screen shows — "IT & Software › Software Developer / Engineer".
+class ProfessionRef extends MasterItem {
+  const ProfessionRef({required super.id, required super.name, this.group, String? label}) : _label = label;
+
+  /// The heading it sits under; null from an older server.
+  final MasterItem? group;
+  final String? _label;
+
+  /// The server's "Heading › Profession"; built from [group] should a row
+  /// carry the heading without it, and the name alone from a server older
+  /// than v2.15.
+  String get label {
+    final l = _label?.trim();
+    if (l != null && l.isNotEmpty) return l;
+    return group == null ? name : '${group!.name}$kHeadingSeparator$name';
+  }
+
+  /// Null for a missing, masked or malformed ref (as [Profile]'s other refs).
+  static ProfessionRef? tryParse(dynamic j) {
+    if (j is! Map<String, dynamic> || j['id'] is! num || j['name'] == null) return null;
+    final g = j['group'];
+    return ProfessionRef(
+      id: (j['id'] as num).toInt(),
+      name: '${j['name']}',
+      group: g is Map<String, dynamic> && g['id'] is num && g['name'] != null ? MasterItem.fromJson(g) : null,
+      label: j['label'] is String ? j['label'] as String : null,
+    );
+  }
+}
+
 class ProfilePhoto {
   const ProfilePhoto({required this.id, required this.url, required this.isPrimary});
 
@@ -445,7 +477,9 @@ class Profile {
   final MasterItem? education;
   final String? educationDetails;
   final List<EducationLevelEntry> educationLevels;
-  final MasterItem? profession;
+
+  /// Shown everywhere as [ProfessionRef.label] ("Heading › Profession").
+  final ProfessionRef? profession;
   final String? professionDetails;
   final MasterItem? occupationType;
 
@@ -594,8 +628,9 @@ class Profile {
   /// hidden or missing name.
   String? get initialsSource => nameHidden || fullName.trim().isEmpty ? null : fullName;
 
-  /// Job for the guest card: profession, else occupation type.
-  String? get jobLabel => profession?.name ?? occupationType?.name;
+  /// Job for the guest card: the profession (with its heading), else the
+  /// occupation type.
+  String? get jobLabel => profession?.label ?? occupationType?.name;
   String get genderLabel => isBride ? 'Bride' : 'Groom';
 
   /// The on-request block is available (own profile, or a live accepted interest).
@@ -690,7 +725,7 @@ class Profile {
 
   /// "B.Tech / B.E. — CSE, JNTU 2018"; either half alone when the other is empty.
   String? get educationLine => _withDetails(education?.name, educationDetails);
-  String? get professionLine => _withDetails(profession?.name, professionDetails);
+  String? get professionLine => _withDetails(profession?.label, professionDetails);
 
   /// "Private job — Software engineer, Infosys".
   String? get occupationLine => _withDetails(occupationType?.name, professionDetails);
@@ -800,7 +835,7 @@ class Profile {
             .map((e) => e is Map<String, dynamic> ? EducationLevelEntry.fromJson(e) : null)
             .whereType<EducationLevelEntry>()
             .toList(),
-        profession: _ref(j['profession']),
+        profession: ProfessionRef.tryParse(j['profession']),
         professionDetails: _str(j['profession_details']),
         occupationType: _ref(j['occupation_type']),
         workCountry: _ref(j['work_country']),

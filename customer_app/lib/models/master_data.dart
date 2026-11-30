@@ -1,7 +1,8 @@
 /// Master-table rows. Never hardcoded in the app — always fetched from
 /// GET /api/masters (CLAUDE.md working style). Same payload as the agents' app
 /// (Wedbook Agent) plus `occupation_types` (SPEC §9.7); `countries` starts
-/// with India. Since v2.8 it also lists the privacy toggles (SPEC §9.18 D).
+/// with India. Since v2.8 it also lists the privacy toggles (SPEC §9.18 D);
+/// since v2.15 the professions sit under headings (SPEC §9.25 B).
 class MasterItem {
   const MasterItem({required this.id, required this.name});
 
@@ -16,6 +17,36 @@ class MasterItem {
 
   @override
   int get hashCode => id;
+}
+
+/// What joins a heading and the entry under it: "IT & Software › Software
+/// Developer / Engineer" (SPEC §9.25 B).
+const String kHeadingSeparator = ' › ';
+
+/// A profession of the masters (SPEC §9.25 B): a [MasterItem] under a
+/// heading of `profession_groups` ([groupId]). Null from a server older than
+/// v2.15 — or should a row ever come without one: such professions are
+/// listed last, after every heading.
+class Profession extends MasterItem {
+  const Profession({required super.id, required super.name, this.groupId});
+
+  final int? groupId;
+
+  factory Profession.fromJson(Map<String, dynamic> j) => Profession(
+        id: (j['id'] as num).toInt(),
+        name: '${j['name']}',
+        groupId: j['group_id'] is num ? (j['group_id'] as num).toInt() : null,
+      );
+}
+
+/// One heading of the profession pickers with its professions, in the
+/// server's order (SPEC §9.25 B). [group] is null for the professions whose
+/// heading this app does not know (listed last).
+class ProfessionSection {
+  const ProfessionSection(this.group, this.professions);
+
+  final MasterItem? group;
+  final List<Profession> professions;
 }
 
 class ZodiacSign {
@@ -109,6 +140,7 @@ class MasterData {
     required this.communities,
     this.subcastes = const [],
     required this.professions,
+    this.professionGroups = const [],
     required this.educations,
     required this.maritalStatuses,
     this.complexions = const [],
@@ -125,7 +157,15 @@ class MasterData {
 
   final List<MasterItem> communities;
   final List<Subcaste> subcastes;
-  final List<MasterItem> professions;
+
+  /// Every profession, each with the heading it sits under (SPEC §9.25 B).
+  final List<Profession> professions;
+
+  /// The headings over the professions (IT & Software, Medical & Healthcare
+  /// …), in the server's order. A heading is never stored on a profile — only
+  /// the Browse filter can take a whole heading (`profession_group_id`).
+  /// Empty on a server older than v2.15: the pickers stay flat.
+  final List<MasterItem> professionGroups;
   final List<MasterItem> educations;
   final List<MasterItem> maritalStatuses;
 
@@ -177,7 +217,10 @@ class MasterData {
         subcastes: (j['subcastes'] as List? ?? [])
             .map((e) => Subcaste.fromJson(e as Map<String, dynamic>))
             .toList(),
-        professions: _items(j['professions']),
+        professions: (j['professions'] as List? ?? [])
+            .map((e) => Profession.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        professionGroups: _items(j['profession_groups']),
         educations: _items(j['educations']),
         maritalStatuses: _items(j['marital_statuses']),
         complexions: _items(j['complexions']),
@@ -217,9 +260,43 @@ class MasterData {
   List<Subcaste> subcastesForAny(Set<int> communityIds) =>
       communityIds.isEmpty ? const [] : subcastes.where((s) => communityIds.contains(s.communityId)).toList();
 
+  /// The professions under their headings (SPEC §9.25 B): every heading that
+  /// has professions, in the server's order, each with its professions in
+  /// the server's order; professions whose heading is unknown come last
+  /// ([ProfessionSection.group] null).
+  List<ProfessionSection> get professionSections {
+    final known = {for (final g in professionGroups) g.id};
+    return [
+      for (final g in professionGroups)
+        if (professions.any((p) => p.groupId == g.id))
+          ProfessionSection(g, professions.where((p) => p.groupId == g.id).toList()),
+      if (professions.any((p) => !known.contains(p.groupId)))
+        ProfessionSection(null, professions.where((p) => !known.contains(p.groupId)).toList()),
+    ];
+  }
+
+  /// The server sorts professions under headings (v2.15+): the profession
+  /// pickers show the headings. False on an older server — flat lists.
+  bool get hasProfessionGroups {
+    final known = {for (final g in professionGroups) g.id};
+    return professions.any((p) => known.contains(p.groupId));
+  }
+
+  /// "IT & Software › Software Developer / Engineer"; the name alone when the
+  /// heading is unknown; null for an unknown id.
+  String? professionLabel(int? id) {
+    for (final p in professions) {
+      if (p.id != id) continue;
+      final heading = professionGroupName(p.groupId);
+      return heading == null ? p.name : '$heading$kHeadingSeparator${p.name}';
+    }
+    return null;
+  }
+
   String? communityName(int? id) => _nameOf(communities, id);
   String? educationName(int? id) => _nameOf(educations, id);
   String? professionName(int? id) => _nameOf(professions, id);
+  String? professionGroupName(int? id) => _nameOf(professionGroups, id);
   String? maritalStatusName(int? id) => _nameOf(maritalStatuses, id);
   String? complexionName(int? id) => _nameOf(complexions, id);
   String? countryName(int? id) => _nameOf(countries, id);

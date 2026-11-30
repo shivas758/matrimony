@@ -22,12 +22,13 @@ SANS_SEMI = str(FONTS / 'Poppins-SemiBold.ttf')
 APPS = {
     'wedbook-matrimony': {
         'logo': ROOT / 'customer_app' / 'assets' / 'logo' / 'logo_1024.png',
+        'square': ROOT / 'customer_app' / 'assets' / 'logo' / 'logo_square_1024.png',
         'name': 'Wedbook Matrimony',
-        'tagline': 'Find your life partner through trusted marriage bureaus',
+        'tagline': 'Find your life partner through agents known to you',
         'points': 'Agent-approved profiles  ·  Privacy first  ·  Telugu & Kannada families',
         'dark': (58, 4, 25), 'mid': (84, 7, 41), 'light': (122, 18, 64),
         'captions': [
-            'Sign in with just your mobile number',
+            'Log in with your mobile number and password',
             'Browse matching profiles from your community',
             'See full details once your agent approves',
             'Your profile, your ID — managed with your agent',
@@ -37,6 +38,7 @@ APPS = {
     },
     'wedbook-agent': {
         'logo': ROOT / 'app' / 'assets' / 'logo' / 'logo_1024.png',
+        'square': ROOT / 'app' / 'assets' / 'logo' / 'logo_square_1024.png',
         'name': 'Wedbook Agent',
         'tagline': 'The workspace for marriage bureau agents',
         'points': 'Manage profiles  ·  Share securely  ·  Approve contacts',
@@ -45,13 +47,15 @@ APPS = {
             'Secure login for registered agents',
             'All profiles from your communities',
             'Full details — contacts only on approval',
-            'Add a profile in four simple steps',
+            'Edit your clients’ profiles in four steps',
             'Your clients, requests and interests in one place',
             'Share masked profiles in one tap',
         ],
     },
 }
 GOLD = (232, 194, 95)
+# The logos are white artwork since v2.15 (SPEC §9.25 A): the banner's title and glow follow.
+LOGO_WHITE = (246, 249, 255)
 WHITE = (255, 255, 255)
 
 
@@ -70,20 +74,11 @@ def gradient(size, c1, c2, horizontal=True):
     return img
 
 
-def edge_colour(logo):
-    """The tile's own background colour, sampled just inside its top edge."""
-    px = logo.convert('RGBA').getpixel((logo.width // 2, logo.height // 10))
-    return px[:3]
-
-
 def icon(app, cfg, out):
-    logo = Image.open(cfg['logo']).convert('RGBA')
-    # Trim the tile's rounded transparent corners (Play rounds the icon itself).
-    m = round(logo.width * 0.055)
-    logo = logo.crop((m, m, logo.width - m, logo.height - m))
-    bg = Image.new('RGBA', logo.size, edge_colour(logo) + (255,))
-    bg.alpha_composite(logo)
-    bg.convert('RGB').resize((512, 512), Image.LANCZOS).save(out / 'icon-512.png', optimize=True)
+    # The full-bleed tile from tool/gen_logo.mjs (no rounded corners — Play
+    # rounds the icon itself; SPEC §9.25 A).
+    logo = Image.open(cfg['square']).convert('RGB')
+    logo.resize((512, 512), Image.LANCZOS).save(out / 'icon-512.png', optimize=True)
 
 
 def fitted(draw, text, path, size, width, minimum=14):
@@ -115,7 +110,7 @@ def feature(app, cfg, out):
     img = gradient((W, H), cfg['dark'], cfg['light']).convert('RGBA')
     # soft glow behind the logo
     glow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(glow).ellipse((40, 60, 420, 440), fill=GOLD + (60,))
+    ImageDraw.Draw(glow).ellipse((40, 60, 420, 440), fill=LOGO_WHITE + (46,))
     img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(60)))
     logo = Image.open(cfg['logo']).convert('RGBA').resize((300, 300), Image.LANCZOS)
     shadow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
@@ -126,7 +121,7 @@ def feature(app, cfg, out):
     x = 440
     room = W - x - 44
     title = fitted(d, cfg['name'], SERIF, 64, room)
-    d.text((x, 120), cfg['name'], font=title, fill=GOLD)
+    d.text((x, 120), cfg['name'], font=title, fill=LOGO_WHITE)
     d.rounded_rectangle((x, 212, x + 70, 217), 3, fill=GOLD)
     tag = ImageFont.truetype(SANS_SEMI, 30)
     y = 238

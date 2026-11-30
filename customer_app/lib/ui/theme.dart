@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// Brand palette — the wine tile and gold rings of the Wedbook Matrimony logo
-/// on a cream ground (SPEC §9.18 A; the wine family is sampled from the
-/// tile). Mirrored in the backend's public registration form so the web page
+/// Brand palette — the wine tile of the Wedbook Matrimony logo (its rings
+/// and wordmark are white since SPEC §9.25 A) with gold accents on a cream
+/// ground (SPEC §9.18 A; the wine family is sampled from the tile).
+/// Mirrored in the backend's public registration form so the web page
 /// matches the app.
 class AppColors {
   static const wineDeep = Color(0xFF3A0419);

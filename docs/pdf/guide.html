@@ -1,0 +1,1095 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wedbook — How the apps work</title>
+<!--
+  Source of Wedbook-How-It-Works.pdf (project root), SPEC §9.25 D.
+  Render (Git Bash):
+  "/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu --no-pdf-header-footer \
+    --print-to-pdf="C:\matrimony\matrimony-agents\Wedbook-How-It-Works.pdf" \
+    "file:///C:/matrimony/matrimony-agents/docs/pdf/guide.html"
+  Describes the apps as they are in v2.15 (Wedbook Agent 3.6.0, Wedbook Matrimony 3.6.0).
+-->
+<style>
+  @font-face { font-family: "Playfair"; src: url("../../backend/src/assets/fonts/PlayfairDisplay.ttf"); font-weight: 400 900; }
+  @font-face { font-family: "Poppins"; src: url("../../backend/src/assets/fonts/Poppins-Regular.ttf"); font-weight: 400; }
+  @font-face { font-family: "Poppins"; src: url("../../backend/src/assets/fonts/Poppins-SemiBold.ttf"); font-weight: 600; }
+  @font-face { font-family: "Poppins"; src: url("../../backend/src/assets/fonts/Poppins-Bold.ttf"); font-weight: 700; }
+
+  :root {
+    --blue: #043270; --blue-d: #021E4A; --blue-l: #0D4A9A; --blue-p: #E9EEF7;
+    --wine: #540729; --wine-d: #3A0419; --wine-l: #7A1B45; --wine-p: #F7EBEF;
+    --gold: #C9962E; --gold-d: #94702F; --gold-l: #E8C25F; --gold-p: #FAF1DE;
+    --ink: #1C2430; --muted: #6B7280; --rule: #E2DED6; --ivory: #F7F5F0;
+  }
+
+  @page {
+    size: A4;
+    margin: 16mm 15mm 18mm;
+    @bottom-left { content: "Wedbook — How the apps work · v2.15"; font-family: Poppins, sans-serif; font-size: 7.5pt; color: #6B7280; vertical-align: middle; }
+    @bottom-right { content: counter(page); font-family: Poppins, sans-serif; font-size: 8pt; font-weight: 600; color: #1C2430; vertical-align: middle; }
+  }
+  @page cover {
+    size: A4;
+    margin: 0;
+    @bottom-left { content: none; }
+    @bottom-right { content: none; }
+  }
+
+  * { box-sizing: border-box; }
+  html { font-size: 10.5pt; }
+  body {
+    margin: 0; color: var(--ink); background: #fff;
+    font-family: Poppins, "Segoe UI", Arial, sans-serif; font-weight: 400;
+    line-height: 1.45;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  p { margin: 0 0 2mm; }
+  p, li, dd { orphans: 3; widows: 3; }
+  b, strong { font-weight: 600; }
+  ul, ol { margin: 0 0 2.6mm; padding-left: 5.5mm; }
+  li { margin: 0 0 0.7mm; }
+  li > ul, li > ol { margin-top: 1mm; }
+  a { color: inherit; text-decoration: none; }
+  .muted { color: var(--muted); }
+  .small { font-size: 9pt; }
+  .nowrap { white-space: nowrap; }
+  .ui { font-weight: 600; }        /* a label the user sees on screen */
+  .ui::before { content: "\201C"; font-weight: 400; color: var(--muted); }
+  .ui::after { content: "\201D"; font-weight: 400; color: var(--muted); }
+  .code { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; background: #F1EFEA; border-radius: 1mm; padding: 0 1mm; white-space: nowrap; }
+
+  /* ---------- cover ---------- */
+  .cover {
+    page: cover; position: relative; width: 210mm; height: 297mm; overflow: hidden;
+    background: var(--ivory); text-align: center;
+  }
+  .cover .band { position: absolute; left: 0; right: 0; height: 14mm; display: flex; }
+  .cover .band.top { top: 0; } .cover .band.bottom { bottom: 0; }
+  .cover .band div { flex: 1; }
+  .cover .band .b { background: linear-gradient(90deg, var(--blue-d), var(--blue)); }
+  .cover .band .w { background: linear-gradient(90deg, var(--wine), var(--wine-d)); }
+  .cover .band.top::after, .cover .band.bottom::before {
+    content: ""; position: absolute; left: 0; right: 0; height: 1.2mm; background: var(--gold);
+  }
+  .cover .band.top::after { bottom: -1.2mm; } .cover .band.bottom::before { top: -1.2mm; }
+  .cover .logos { position: absolute; top: 44mm; left: 0; right: 0; display: flex; justify-content: center; gap: 22mm; }
+  .cover .logo { width: 62mm; }
+  .cover .logo img { width: 52mm; height: 52mm; display: block; margin: 0 auto 4mm; filter: drop-shadow(0 2.5mm 4mm rgba(0,0,0,.22)); }
+  .cover .logo .name { font-family: Playfair, Georgia, serif; font-size: 15pt; font-weight: 600; line-height: 1.2; }
+  .cover .logo .who { font-size: 9pt; color: var(--muted); margin-top: 1mm; }
+  .cover .logo.a .name { color: var(--blue); } .cover .logo.m .name { color: var(--wine); }
+  .cover .title { position: absolute; top: 148mm; left: 20mm; right: 20mm; }
+  .cover h1 { font-family: Playfair, Georgia, serif; font-weight: 700; font-size: 38pt; line-height: 1.1; margin: 0; color: var(--ink); }
+  .cover h1 span { color: var(--gold-d); }
+  .cover .sub { font-size: 12pt; color: #3E4654; margin: 6mm auto 0; max-width: 150mm; line-height: 1.5; }
+  .cover .rule { width: 40mm; height: 0.8mm; background: var(--gold); margin: 9mm auto 7mm; }
+  .cover .ver { font-size: 10.5pt; font-weight: 600; letter-spacing: .02em; }
+  .cover .date { font-size: 10pt; color: var(--muted); margin-top: 2mm; }
+  .cover .aud { position: absolute; bottom: 26mm; left: 0; right: 0; font-size: 9pt; color: var(--muted); }
+
+  /* ---------- chapters ---------- */
+  .chapter { break-before: page; }
+  .ch-head { display: flex; align-items: stretch; gap: 5mm; margin: 0 0 6mm; break-after: avoid; }
+  .ch-num {
+    flex: none; width: 17mm; border-radius: 3mm; color: #fff; display: flex; align-items: center; justify-content: center;
+    font-family: Playfair, Georgia, serif; font-size: 26pt; font-weight: 700; line-height: 1;
+    background: linear-gradient(160deg, #39414F, var(--ink));
+  }
+  .ch-head .t { padding: 1mm 0; border-bottom: 0.5mm solid var(--gold); flex: 1; }
+  .ch-kicker { font-size: 8.5pt; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--gold-d); }
+  .ch-head h1 { font-family: Playfair, Georgia, serif; font-weight: 700; font-size: 24pt; line-height: 1.15; margin: 0.5mm 0 1.5mm; }
+  .ch-m .ch-num { background: linear-gradient(160deg, var(--wine-l), var(--wine-d)); }
+  .ch-a .ch-num { background: linear-gradient(160deg, var(--blue-l), var(--blue-d)); }
+  .ch-ad .ch-num { background: linear-gradient(160deg, var(--gold), var(--gold-d)); }
+  .ch-m .ch-head h1 { color: var(--wine); } .ch-a .ch-head h1 { color: var(--blue); } .ch-ad .ch-head h1 { color: var(--gold-d); }
+  .lead { font-size: 11pt; color: #3E4654; margin-bottom: 4mm; }
+
+  h2 {
+    font-family: Playfair, Georgia, serif; font-weight: 700; font-size: 15pt; line-height: 1.2;
+    margin: 5mm 0 2mm; break-after: avoid; color: var(--ink);
+  }
+  h2 .n { color: var(--gold-d); margin-right: 2mm; }
+  .ch-m h2 { color: var(--wine); } .ch-a h2 { color: var(--blue); } .ch-ad h2 { color: var(--gold-d); }
+  .ch-ad h2 .n { color: var(--ink); }
+  h3 { font-size: 11pt; font-weight: 600; margin: 3.5mm 0 1.2mm; break-after: avoid; }
+  .ch-m h3 { color: var(--wine-d); } .ch-a h3 { color: var(--blue-d); }
+  h2 + p, h3 + p, h3 + ul, h2 + ul { break-before: avoid; }
+  .keep { break-inside: avoid; }
+
+  /* side labels for who a part is about */
+  .tag {
+    display: inline-block; font-family: Poppins, sans-serif; font-size: 7.5pt; font-weight: 600; letter-spacing: .06em;
+    text-transform: uppercase; color: #fff; border-radius: 1.2mm; padding: 0.4mm 1.8mm; vertical-align: 0.6mm; margin-right: 1.5mm; white-space: nowrap;
+  }
+  h2 .tag, h3 .tag { font-family: Poppins, sans-serif; }
+  .tag-m { background: var(--wine); } .tag-a { background: var(--blue); } .tag-ad { background: var(--gold-d); } .tag-w { background: #4B5563; }
+
+  /* callouts */
+  .box { border-radius: 2.5mm; padding: 2.6mm 4mm; margin: 2.5mm 0 3mm; break-inside: avoid; border-left: 1.6mm solid var(--gold); background: var(--gold-p); }
+  .box p:last-child, .box ul:last-child, .box ol:last-child { margin-bottom: 0; }
+  .box .bt { font-weight: 600; margin-bottom: 1mm; }
+  .box.m { background: var(--wine-p); border-left-color: var(--wine); }
+  .box.a { background: var(--blue-p); border-left-color: var(--blue); }
+  .box.n { background: #F2F3F5; border-left-color: #8A93A2; }
+
+  /* numbered steps */
+  ol.steps { list-style: none; padding: 0; counter-reset: st; margin: 2mm 0 3mm; }
+  ol.steps > li { counter-increment: st; position: relative; padding-left: 9mm; margin-bottom: 1.5mm; break-inside: avoid; }
+  ol.steps > li::before {
+    content: counter(st); position: absolute; left: 0; top: 0.2mm; width: 6mm; height: 6mm; border-radius: 50%;
+    background: var(--ink); color: #fff; font-weight: 600; font-size: 8.5pt; line-height: 6mm; text-align: center;
+  }
+  .ch-m ol.steps > li::before { background: var(--wine); } .ch-a ol.steps > li::before { background: var(--blue); }
+  .ch-ad ol.steps > li::before { background: var(--gold-d); }
+
+  /* field lists of the forms */
+  .form-step { border: 0.3mm solid var(--rule); border-radius: 2.5mm; padding: 3mm 4mm 2mm; margin: 0 0 3mm; break-inside: avoid; }
+  .form-step .fh { font-weight: 600; margin-bottom: 1.2mm; }
+  .form-step .fh .num { display: inline-block; width: 5.5mm; height: 5.5mm; line-height: 5.5mm; border-radius: 50%; background: var(--ink); color: #fff; text-align: center; font-size: 8pt; margin-right: 2mm; }
+  .ch-m .form-step .fh .num { background: var(--wine); } .ch-a .form-step .fh .num { background: var(--blue); }
+  .form-step ul { margin-bottom: 1mm; }
+  .req { color: var(--wine); font-weight: 600; }
+  .onreq { display: inline-block; font-size: 7.5pt; font-weight: 600; color: var(--gold-d); border: 0.25mm solid var(--gold); border-radius: 1mm; padding: 0 1.2mm; margin-left: 1mm; vertical-align: 0.3mm; white-space: nowrap; }
+
+  /* tables */
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 9pt; line-height: 1.35; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  th { text-align: left; font-weight: 600; color: #fff; background: var(--ink); padding: 1.6mm 2mm; vertical-align: bottom; }
+  td { padding: 1.5mm 2mm; border-bottom: 0.25mm solid var(--rule); vertical-align: top; }
+  tbody tr:nth-child(even) td { background: #FAF9F6; }
+  td.k { font-weight: 600; }
+  table.m th { background: var(--wine); } table.a th { background: var(--blue); } table.ad th { background: var(--gold-d); }
+  table.matrix { font-size: 8.2pt; table-layout: fixed; }
+  table.matrix th { font-size: 8pt; }
+  table.matrix td { padding: 1.3mm 1.5mm; }
+  .yes { color: #1E6B3A; font-weight: 600; }
+  .no { color: #A12A2A; font-weight: 600; }
+  .cond { color: #7A5A12; }
+
+  /* screenshots */
+  .shots { display: flex; justify-content: space-between; margin: 3mm 0 5mm; break-inside: avoid; }
+  .shots figure { margin: 0; width: 55mm; }
+  .shots img { width: 55mm; height: 97.8mm; object-fit: cover; display: block; border-radius: 3mm; border: 0.3mm solid #CFCAC1; box-shadow: 0 1mm 2.5mm rgba(0,0,0,.12); background: #EEE; }
+  .shots figcaption { font-size: 8pt; color: var(--muted); margin-top: 1.8mm; line-height: 1.35; }
+  .shots figcaption b { color: var(--ink); }
+
+  /* flow diagram */
+  .flow { display: grid; grid-template-columns: 1fr 6mm 1fr 6mm 1fr 6mm 1fr; grid-auto-rows: auto; row-gap: 0; margin: 3mm 0 2mm; break-inside: avoid; }
+  .flow .st { border-radius: 2.5mm; padding: 2.2mm 2.5mm 2.5mm; background: #fff; border: 0.35mm solid var(--rule); border-top: 1.6mm solid var(--ink); font-size: 8.4pt; line-height: 1.35; }
+  .flow .st .h { font-weight: 600; font-size: 9pt; margin-bottom: 0.8mm; }
+  .flow .st .h i { font-style: normal; display: inline-block; width: 4.6mm; height: 4.6mm; border-radius: 50%; color: #fff; background: var(--ink); text-align: center; line-height: 4.6mm; font-size: 7.5pt; margin-right: 1.2mm; vertical-align: 0.3mm; }
+  .flow .who { font-size: 7pt; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 0.6mm; }
+  .flow .f { border-top-color: var(--wine); } .flow .f .h i { background: var(--wine); } .flow .f .who { color: var(--wine); }
+  .flow .g { border-top-color: var(--blue); } .flow .g .h i { background: var(--blue); } .flow .g .who { color: var(--blue); }
+  .flow .x { border-top-color: var(--gold); } .flow .x .h i { background: var(--gold-d); } .flow .x .who { color: var(--gold-d); }
+  .flow .ar { display: flex; align-items: center; justify-content: center; color: var(--gold-d); font-size: 13pt; font-weight: 700; }
+  .flow .down { grid-column: 7; display: flex; justify-content: center; color: var(--gold-d); font-size: 13pt; font-weight: 700; height: 7mm; align-items: center; }
+  .legend { display: flex; gap: 6mm; font-size: 8pt; color: var(--muted); margin: 1mm 0 4mm; }
+  .legend span::before { content: ""; display: inline-block; width: 3mm; height: 3mm; border-radius: 0.8mm; margin-right: 1.5mm; vertical-align: -0.3mm; }
+  .legend .lf::before { background: var(--wine); } .legend .lg::before { background: var(--blue); } .legend .lx::before { background: var(--gold); }
+
+  /* who uses what cards */
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 2mm 0 4mm; }
+  .card { border-radius: 3mm; padding: 3.5mm 4mm; break-inside: avoid; border: 0.3mm solid var(--rule); background: #fff; }
+  .card .ct { display: flex; align-items: center; gap: 3mm; margin-bottom: 1.5mm; }
+  .card .ct img { width: 11mm; height: 11mm; }
+  .card .ct .nm { font-family: Playfair, Georgia, serif; font-weight: 700; font-size: 12.5pt; line-height: 1.15; }
+  .card .ct .wh { font-size: 8pt; color: var(--muted); }
+  .card.m { border-top: 1.5mm solid var(--wine); } .card.m .nm { color: var(--wine); }
+  .card.a { border-top: 1.5mm solid var(--blue); } .card.a .nm { color: var(--blue); }
+  .card.ad { border-top: 1.5mm solid var(--gold); } .card.ad .nm { color: var(--gold-d); }
+  .card.w { border-top: 1.5mm solid #4B5563; }
+  .card ul { margin-bottom: 0; font-size: 9.5pt; }
+  .ico { width: 11mm; height: 11mm; border-radius: 2.2mm; display: flex; align-items: center; justify-content: center; color: #fff; font-family: Playfair, Georgia, serif; font-weight: 700; font-size: 14pt; flex: none; }
+
+  /* contents */
+  .toc { margin-top: 2mm; }
+  .toc .row { display: flex; gap: 5mm; padding: 2.5mm 0; border-bottom: 0.25mm solid var(--rule); break-inside: avoid; }
+  .toc .row .no { flex: none; width: 12mm; height: 12mm; border-radius: 2mm; color: #fff; font-family: Playfair, Georgia, serif; font-weight: 700; font-size: 16pt; display: flex; align-items: center; justify-content: center; background: var(--ink); }
+  .toc .row.m .no { background: var(--wine); } .toc .row.a .no { background: var(--blue); } .toc .row.ad .no { background: var(--gold-d); }
+  .toc .row .tt { font-family: Playfair, Georgia, serif; font-weight: 700; font-size: 15pt; line-height: 1.2; }
+  .toc .row .ss { font-size: 9pt; color: var(--muted); margin-top: 0.8mm; line-height: 1.45; }
+  .toc-note { font-size: 9pt; color: var(--muted); margin-top: 4mm; line-height: 1.7; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .two > div { min-width: 0; }
+  .chips span { display: inline-block; font-size: 8.3pt; border: 0.25mm solid var(--rule); border-radius: 3mm; padding: 0.3mm 2mm; margin: 0 1mm 1.2mm 0; background: #fff; white-space: nowrap; }
+  dl.gl { margin: 0; }
+  dl.gl > div { display: grid; grid-template-columns: 38mm 1fr; gap: 3mm; padding: 1.6mm 0; border-bottom: 0.25mm solid var(--rule); break-inside: avoid; font-size: 9.3pt; }
+  dl.gl dt { font-weight: 600; }
+  dl.gl dd { margin: 0; }
+  .end { margin-top: 8mm; text-align: center; color: var(--muted); font-size: 9pt; }
+  .end img { width: 12mm; height: 12mm; margin: 0 2mm; vertical-align: middle; }
+</style>
+</head>
+<body>
+
+<!-- ======================================================= COVER -->
+<section class="cover">
+  <div class="band top"><div class="b"></div><div class="w"></div></div>
+  <div class="logos">
+    <div class="logo a">
+      <img src="../../app/assets/logo/logo_1024.png" alt="Wedbook Agent logo">
+      <div class="name">Wedbook Agent</div>
+      <div class="who">for marriage bureau agents and admins</div>
+    </div>
+    <div class="logo m">
+      <img src="../../customer_app/assets/logo/logo_1024.png" alt="Wedbook Matrimony logo">
+      <div class="name">Wedbook Matrimony</div>
+      <div class="who">for families looking for a life partner</div>
+    </div>
+  </div>
+  <div class="title">
+    <h1>Wedbook <span>—</span> How the apps work</h1>
+    <p class="sub">A plain-language guide to every feature of both apps, the admin tools, the website and what happens behind the scenes.</p>
+    <div class="rule"></div>
+    <div class="ver">Version 2.15 · Wedbook Agent 3.6.0 · Wedbook Matrimony 3.6.0</div>
+    <div class="date">30 November 2026</div>
+  </div>
+  <div class="aud">For the owner, admins, marriage bureau agents and families</div>
+  <div class="band bottom"><div class="b"></div><div class="w"></div></div>
+</section>
+
+<!-- ======================================================= CONTENTS -->
+<section class="chapter">
+  <header class="ch-head"><div class="ch-num">≡</div><div class="t"><div class="ch-kicker">Wedbook guide</div><h1>Contents</h1></div></header>
+  <div class="toc">
+    <div class="row"><div class="no">1</div><div><div class="tt">The big picture</div>
+      <div class="ss">Who uses what · the journey of a family from sign-up to a match · two ways to join · how two families are connected</div></div></div>
+    <div class="row"><div class="no">2</div><div><div class="tt">Key ideas, explained once</div>
+      <div class="ss">Communities and the audience · agent codes and profile IDs · what is always shown, what can be switched off, what is “on request” · 15-day access · masked sharing · approved agents · gift codes · payments · profile statuses · report and block · the demo world</div></div></div>
+    <div class="row m"><div class="no">3</div><div><div class="tt">Wedbook Matrimony — for families</div>
+      <div class="ss">Account, log-in and passwords · account states · guest browsing · Get started · the four-step profile form · photos · privacy settings · My profile · View as others see it · publishing (agent, ₹150 by UPI or a gift code, approval) · browsing and filters · profile page · interests · notifications · changing agent · deleting · More</div></div></div>
+    <div class="row a"><div class="no">4</div><div><div class="tt">Wedbook Agent — for agents</div>
+      <div class="ss">Sign-up, State and agent code · log-in and passwords · approved or not yet · Profiles and filters · profile page · contact requests · holds · sharing · shortlists · My uploads · Clients (approvals, interests, transfers, deletes, cash, gift codes) · editing a client’s profile · registration link · gift codes · Settings and extra communities · notifications · report / block · account deletion</div></div></div>
+    <div class="row ad"><div class="no">5</div><div><div class="tt">Admin tools</div>
+      <div class="ss">What an admin is · the dashboard · agents · customers · payments to verify · community requests · password resets · reports · account deletion requests · master lists · logs · everything else admins may do</div></div></div>
+    <div class="row"><div class="no">6</div><div><div class="tt">The website and public pages</div>
+      <div class="ss">Home, pricing, refunds, terms, privacy, contact, shipping, delete-account · app downloads · the shared profile page · the agent’s registration form</div></div></div>
+    <div class="row"><div class="no">7</div><div><div class="tt">Behind the scenes</div>
+      <div class="ss">SMS codes · payments · photos and watermarks · notifications · backups · what stays private · safety limits</div></div></div>
+    <div class="row"><div class="no">8</div><div><div class="tt">Quick reference</div>
+      <div class="ss">Who can see what · fees and limits · glossary</div></div></div>
+  </div>
+  <p class="toc-note">Throughout this guide the coloured labels show who a part is about:
+    <span class="tag tag-m">Wedbook Matrimony</span> families,
+    <span class="tag tag-a">Wedbook Agent</span> agents,
+    <span class="tag tag-ad">Admin</span> the Wedbook team.
+    Labels written like <span class="ui">Forgot password?</span> are exactly what you see on the screen.</p>
+</section>
+
+<!-- ======================================================= 1 BIG PICTURE -->
+<section class="chapter">
+  <header class="ch-head"><div class="ch-num">1</div><div class="t"><div class="ch-kicker">Overview</div><h1>The big picture</h1></div></header>
+
+  <p class="lead">Wedbook is a matrimony platform built around <b>marriage bureau agents known to the family</b>. Families register a profile and look for a match; agents vet the families, take interests forward and talk to each other. Two Android apps and a website share one server.</p>
+
+  <h2><span class="n">1.1</span>Who uses what</h2>
+  <div class="cards">
+    <div class="card m">
+      <div class="ct"><img src="../../customer_app/assets/logo/logo_1024.png" alt=""><div><div class="nm">Wedbook Matrimony</div><div class="wh">the families’ app (the bride or groom, or their parents)</div></div></div>
+      <ul>
+        <li>Create an account, look around as a guest.</li>
+        <li>Fill in one profile, choose privacy, choose an agent.</li>
+        <li>Publish it: pay ₹150 by UPI or use a gift code.</li>
+        <li>Browse matching profiles and send interests.</li>
+      </ul>
+    </div>
+    <div class="card a">
+      <div class="ct"><img src="../../app/assets/logo/logo_1024.png" alt=""><div><div class="nm">Wedbook Agent</div><div class="wh">the marriage bureau agents’ app</div></div></div>
+      <ul>
+        <li>Approve the families who choose them; edit their profiles.</li>
+        <li>Browse profiles of their communities; request contact details.</li>
+        <li>Share masked profiles on WhatsApp, as a PDF or a photo card.</li>
+        <li>Accept or decline interests in their families’ profiles.</li>
+      </ul>
+    </div>
+    <div class="card ad">
+      <div class="ct"><div class="ico" style="background:linear-gradient(160deg,var(--gold),var(--gold-d))">A</div><div><div class="nm">Admins</div><div class="wh">the Wedbook team, inside Wedbook Agent</div></div></div>
+      <ul>
+        <li>Verify UPI payments, add extra communities.</li>
+        <li>Manage agents, families, gift codes and master lists.</li>
+        <li>Handle reports, password resets and account deletions.</li>
+      </ul>
+    </div>
+    <div class="card w">
+      <div class="ct"><div class="ico" style="background:#4B5563">W</div><div><div class="nm">The website</div><div class="wh">open to anyone, no log-in</div></div></div>
+      <ul>
+        <li>Home, pricing, policies, app downloads, account deletion.</li>
+        <li>Shared profile pages (masked) sent by agents.</li>
+        <li>Each agent’s registration form for new families.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="bt">Three rules that shape everything</div>
+    <ul>
+      <li><b>Families never deal with each other directly.</b> A family sends an interest; the agents take it forward by phone.</li>
+      <li><b>Families never learn which agent manages another profile.</b> Only the two agents involved in an interest see each other’s name, agency, phone and agent code.</li>
+      <li><b>Contact and family details are opened only with approval, and only for 15 days.</b> Nothing that leaves the app (links, PDFs, photo cards) ever contains them.</li>
+    </ul>
+  </div>
+
+  <h2><span class="n">1.2</span>A family’s journey, from sign-up to a match</h2>
+  <div class="flow">
+    <div class="st f"><div class="who">Family</div><div class="h"><i>1</i>Sign up</div>Install Wedbook Matrimony, verify the mobile number with a one-time code, choose a password.</div>
+    <div class="ar">→</div>
+    <div class="st f"><div class="who">Family</div><div class="h"><i>2</i>Look around</div>Browse as a guest: photo, age, job, caste and package of every live profile.</div>
+    <div class="ar">→</div>
+    <div class="st f"><div class="who">Family</div><div class="h"><i>3</i>Fill in the profile</div>Four short steps, photos, and the privacy choices: what others see and which communities.</div>
+    <div class="ar">→</div>
+    <div class="st f"><div class="who">Family</div><div class="h"><i>4</i>Choose an agent</div>Recommended agents, the agent list, or the agent’s mobile number or agent code.</div>
+    <div class="down" style="grid-row:2">↓</div>
+    <div class="st g" style="grid-row:3;grid-column:1"><div class="who">Agents</div><div class="h"><i>8</i>15 days of details</div>The family sees the other side’s contact and family details for 15 days; the agents talk.</div>
+    <div class="ar" style="grid-row:3;grid-column:2">←</div>
+    <div class="st f" style="grid-row:3;grid-column:3"><div class="who">Family + agent</div><div class="h"><i>7</i>Interests</div>The family taps “I’m interested”; the other profile’s agent accepts or declines.</div>
+    <div class="ar" style="grid-row:3;grid-column:4">←</div>
+    <div class="st g" style="grid-row:3;grid-column:5"><div class="who">Agent</div><div class="h"><i>6</i>Approval → live</div>The agent approves the family (not needed with a gift code). The profile goes live.</div>
+    <div class="ar" style="grid-row:3;grid-column:6">←</div>
+    <div class="st x" style="grid-row:3;grid-column:7"><div class="who">Family + admin</div><div class="h"><i>5</i>Pay or gift code</div>₹150 by UPI, then the 12-digit UTR; an admin verifies it. Or a free gift code.</div>
+  </div>
+  <div class="legend"><span class="lf">Family (Wedbook Matrimony)</span><span class="lg">Agent (Wedbook Agent)</span><span class="lx">Payment, checked by an admin</span></div>
+  <p>Steps 5 and 6 can happen in either order. A profile is <b>live</b> — visible to other families and agents — only when it is <b>paid</b> (in the app, in cash to the agent, or with a gift code) <b>and</b> the family’s account is <b>approved</b> by its agent.</p>
+
+  <h2><span class="n">1.3</span>Two ways a family joins</h2>
+  <div class="two">
+    <div class="box m" style="margin-top:0">
+      <div class="bt">A. In the Wedbook Matrimony app</div>
+      <p>The family signs up with their mobile number and a password, fills in the profile, and chooses the agent when they publish it (section 3).</p>
+    </div>
+    <div class="box a" style="margin-top:0">
+      <div class="bt">B. Through the agent’s registration link</div>
+      <p>The agent sends their personal link on WhatsApp; the family fills in the same four-step form on a web page. Account and profile wait for the agent’s approval; the family later sets a password in the app (4.13, 6.4).</p>
+    </div>
+  </div>
+  <p>Agents do not type in profiles themselves: every profile comes from a family by one of these two routes. Agents (and admins) can still <b>edit</b> their own clients’ profiles.</p>
+
+  <h2><span class="n">1.4</span>How two families get connected</h2>
+  <ol class="steps">
+    <li><b>Family A</b> (with a live profile) opens Family B’s profile and taps <span class="ui">I’m interested</span>, with an optional note for the agents.</li>
+    <li><b>B’s agent</b> sees it under <span class="ui">Clients → Interests</span>: Family A’s profile and the name, agency, phone and agent code of <b>A’s agent</b>. A’s agent, in turn, sees B’s agent’s details on that interest. The two agents can call each other, and B’s agent talks to Family B.</li>
+    <li><b>B’s agent accepts</b> (or declines). From that moment, for <b>15 days</b>, Family A sees B’s contact, family and place details and anything B had switched off — and A’s agent automatically gets the same access.</li>
+    <li>B’s agent (or an admin) can end the access early with <span class="ui">Revoke</span>; after 15 days it closes by itself. Access works one way: if Family B also wants A’s details, B sends its own interest.</li>
+  </ol>
+</section>
+
+<!-- ======================================================= 2 KEY IDEAS -->
+<section class="chapter">
+  <header class="ch-head"><div class="ch-num">2</div><div class="t"><div class="ch-kicker">Read this once</div><h1>Key ideas, explained once</h1></div></header>
+  <h2 style="margin-top:0"><span class="n">2.1</span>Communities and the community audience</h2>
+  <p>Every profile belongs to exactly one <b>community</b> (caste), chosen in the profile form — it is required. Communities, and the subcastes under each one, come from the master lists that admins keep (section 5.9). A family or an agent can add a new subcaste simply by typing it in the form; it is added under that community.</p>
+  <p>Every agent works with a set of communities:</p>
+  <ul>
+    <li>At sign-up an agent picks <b>up to 3 communities free</b>.</li>
+    <li>Each further community costs <b>₹1000 once</b>, paid by UPI and checked by an admin (section 4.15). Admins can give any agent any communities, free.</li>
+  </ul>
+  <p><b>Who a profile is shown to — the audience.</b> A profile is always shown to its own community. The family (or its agent, editing for them) can widen that under <span class="ui">Show my profile to</span>:</p>
+  <table class="m">
+    <thead><tr><th style="width:42mm">Choice</th><th>Who can see the profile</th></tr></thead>
+    <tbody>
+      <tr><td class="k">My community only</td><td>Agents who work with that community, and families whose agent works with it. This is the default.</td></tr>
+      <tr><td class="k">Selected communities</td><td>The above, plus agents and families of the extra communities the family ticks.</td></tr>
+      <tr><td class="k">All communities</td><td>Every agent and every family with full access. Tip for “no caste preference”: hide the community in the privacy settings and choose All communities.</td></tr>
+    </tbody>
+  </table>
+  <p>Only the family (or its own agent or an admin) can widen the audience — nobody else.</p>
+
+  <h2><span class="n">2.2</span>Agent codes and profile IDs</h2>
+  <div>
+    <div>
+      <h3>Agent code — e.g. KA1A</h3>
+      <p>Every agent has a permanent code: <b>state code + number + letter(s)</b>, numbered separately in each State: <span class="code">KA1A, KA1B … KA1Z, KA2A … KA999Z</span>, then <span class="code">KA1AA, KA1AB …</span>. State codes follow vehicle registrations (KA Karnataka, AP Andhra Pradesh, TS Telangana, TN Tamil Nadu, KL Kerala, MH Maharashtra, and so on).</p>
+      <p>The code is given when the agent chooses their State at sign-up. It never changes and is never given to anyone else, even after an account is deleted.</p>
+      <p><b>Who sees it:</b> the agent, admins, families in the agent list and on their <span class="ui">My agent</span> card, and the other agent in an interest or a transfer. Never on a profile, a share or a PDF.</p>
+    </div>
+    <div>
+      <h3>Profile ID — e.g. GN-KA1A-A001</h3>
+      <p>Every profile gets a permanent ID: <b>GN – the agent’s code – a letter and 3 digits</b>, numbered per agent: <span class="code">GN-KA1A-A001 … A999</span>, then <span class="code">B001</span>… With one profile per family it is also the family’s ID.</p>
+      <p>It is given when the profile first gets an agent and <b>never changes</b> — not even when the family moves to another agent. Numbers are never reused.</p>
+      <p><b>Who sees it:</b> because it contains the agent’s code, only the profile’s own agent, admins and the family itself. Other agents, other families, guests, shares, PDFs and public pages never see it. Those who may see it can search by it.</p>
+    </div>
+  </div>
+
+  <h2><span class="n">2.3</span>What others can see: always shown, switched off, on request</h2>
+  <p>Every detail of a profile falls into one of three groups:</p>
+  <table>
+    <thead><tr><th style="width:38mm">Group</th><th>What is in it</th><th style="width:52mm">Who sees it</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Always shown</td><td>The main photo, age and gender.</td><td>Everyone, guests included.</td></tr>
+      <tr><td class="k">Shown — unless the family switches it off</td><td>Name · date of birth · marital status · religion · community / caste · subcaste · mother tongue · languages known · height · weight · complexion · food habit · nationality · about · other photos · education · profession / occupation · income / package · work country / NRI · star &amp; rasi · gothram · birth time.</td><td>Everyone who can see the profile, unless switched off. A switched-off detail behaves exactly like an on-request one.</td></tr>
+      <tr><td class="k">On request</td><td>Contact phone numbers · parents’ names, occupations and phones · contact person · native place (city, state) · birth place, birth state and birth country · exact work place and place abroad · brothers and sisters · family details · property share and details.</td><td>The family, its own agent and admins — and others only after approval, for 15 days (2.4).</td></tr>
+    </tbody>
+  </table>
+  <p><b>The privacy toggles.</b> In <span class="ui">Privacy settings</span> a family switches each detail of the middle group between <span class="ui">Shown to everyone</span> and <span class="ui">Only after approval</span>. A switched-off detail is hidden everywhere — in lists, on the profile page, in shares, the PDF and the public page, in photos, in request rows and in notifications. It also cannot be used by others to <b>find</b> the profile: a filter on a hidden detail simply does not match it. Hiding the community also hides the subcaste.</p>
+  <ul>
+    <li>A hidden <b>name</b> is replaced by a neutral label such as <span class="ui">Profile 1042</span> (a plain number — never the profile ID).</li>
+    <li>Hidden <b>other photos</b> leave only the main photo visible.</li>
+    <li>A profile with hidden details carries a note: <span class="ui">Some details are hidden — they are shared after your interest is accepted</span> (families) or <span class="ui">Some details are hidden by the family — they are shared when your contact request is approved</span> (agents).</li>
+  </ul>
+  <p>The location that is public is the <b>work country</b> (or the country abroad for NRIs) — never the town.</p>
+
+  <h2><span class="n">2.4</span>Fifteen days of access</h2>
+  <p>Switched-off and on-request details are opened to someone else in exactly two ways, each for <b>15 days</b> from the moment of approval:</p>
+  <div class="two">
+    <div class="box m" style="margin-top:0"><div class="bt">A family → an accepted interest</div>
+      <p>The family sends an interest. The other profile’s agent (or an admin) accepts it. Accepting also gives the interested family’s <b>own agent</b> the same access, for the same 15 days.</p></div>
+    <div class="box a" style="margin-top:0"><div class="bt">An agent → an approved contact request</div>
+      <p>The agent taps <span class="ui">Request contact details</span>. The profile’s own agent (or an admin) approves it. The requesting agent sees the details in the app.</p></div>
+  </div>
+  <p>The approver (or an admin) can end access early (<span class="ui">Revoke</span>). When the 15 days are over the details are hidden again; a new interest or request can be sent. Families get a reminder 3 days before an access ends. Every approval is recorded in the contact log.</p>
+
+  <h2><span class="n">2.5</span>Masked sharing</h2>
+  <p>Agents share profiles with their clients in three ways — a <b>WhatsApp message with a private link</b>, a <b>PDF bio-data</b> and a <b>photo card</b> (section 4.8). Everything that leaves the app is <b>masked</b>:</p>
+  <ul>
+    <li><b>Included:</b> watermarked photos, the public details grouped Personal / Education &amp; career / Horoscope, the about text, the profession as “Heading › Profession”, and the work country or NRI country as the location. The watermark and footer carry the <b>sharing</b> agent’s bureau name (or “Wedbook”).</li>
+    <li><b>Never included:</b> any on-request detail, any detail the family switched off, the profile ID, or who uploaded the profile — not even when the profile’s own agent shares it, and not even for an agent who has contact access.</li>
+  </ul>
+  <p>Every share is logged. A shared link stops working when the profile is hidden, on hold, engaged, married or deleted. A profile whose fee is not paid cannot be shared.</p>
+
+  <h2><span class="n">2.6</span>Approved and not-yet-approved agents</h2>
+  <p>An agent can use Wedbook Agent straight after sign-up — no admin has to activate the account. But an agent becomes <b>approved</b> only when they have <b>10 live clients</b>. A <b>live client</b> is a family linked to the agent, whose account is active and whose profile is paid (by UPI, cash or a gift code) and not hidden.</p>
+  <div class="two">
+    <div class="box n" style="margin-top:0"><div class="bt">Not approved yet</div>
+      <ul><li>Sees only their own clients’ profiles (and profiles linked to them by an interest).</li><li><b>Not</b> listed for families — but can still be chosen by mobile number, agent code or gift code.</li><li>Everything else works.</li></ul></div>
+    <div class="box a" style="margin-top:0"><div class="bt">Approved</div>
+      <ul><li>Sees every live profile shown to their communities.</li><li>Appears in the families’ agent list and recommendations.</li><li>Approval is stamped automatically at 10 live clients — or earlier by an admin (<span class="ui">Approve now</span>). <b>Once approved, always approved.</b></li></ul></div>
+  </div>
+
+  <h2><span class="n">2.7</span>Gift codes</h2>
+  <p>Every agent receives <b>10 free gift codes</b>, once. Admins can add more (1 to 50 at a time). A code looks like <span class="code">WB-K7M2QX</span> (letters and digits that cannot be confused: no 0, O, 1 or I). Capitals, spaces, dashes and the “WB” are optional when typing it.</p>
+  <ul>
+    <li>A family enters the code when they <b>publish</b> their profile. In one step it links them to that agent, approves their account, covers the ₹150 fee and puts the profile <b>live</b>.</li>
+    <li>An agent can also spend a code for a client — for example a family who registered through the web form (<span class="ui">Use a gift code</span> in the client’s page).</li>
+    <li>A code is used once, for one profile; the agent sees who used it and when. A family already active with one agent cannot use another agent’s code; after 10 wrong codes in an hour they must wait.</li>
+  </ul>
+
+  <h2><span class="n">2.8</span>Payments and how they are checked</h2>
+  <table>
+    <thead><tr><th style="width:42mm">Payment</th><th style="width:30mm">Amount</th><th>How</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Profile registration fee</td><td>₹150 per profile, one-time</td><td>In Wedbook Matrimony by UPI to the Wedbook UPI ID; the family types the 12-digit UTR; an admin verifies it. Or paid in cash to the agent, who records it. Or a gift code.</td></tr>
+      <tr><td class="k">Extra community (agents)</td><td>₹1000 each, one-time</td><td>For the 4th community onwards. In Wedbook Agent by UPI, then the UTR; an admin verifies and the community is added.</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>A <b>UTR</b> is the 12-digit UPI reference number every UPI app shows after paying. Each UTR can be used for one payment only.</li>
+    <li>Verification usually takes a few hours. If the admin cannot find the money, the payment is marked <span class="ui">Payment not verified</span> with a reason, and the payer can correct the UTR and submit again.</li>
+    <li><b>Refunds:</b> the ₹150 is refunded in full on request until the profile goes live; after that it is not refundable. A duplicate payment is always refunded.</li>
+    <li>The <b>Google Play</b> builds show no UPI payment (Play allows only Google’s own billing): families use a gift code or pay their agent in cash; admins add extra communities.</li>
+  </ul>
+
+  <h2><span class="n">2.9</span>Profile statuses</h2>
+  <table class="a">
+    <thead><tr><th style="width:30mm">Status</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Active</td><td>Live: visible to agents and families it is shown to.</td></tr>
+      <tr><td class="k">On hold</td><td>Talks in progress: hidden from others except the agent holding it (4.7).</td></tr>
+      <tr><td class="k">Engaged / Married</td><td>The match is done. Hidden from others; the record is kept.</td></tr>
+      <tr><td class="k">Hidden</td><td>Seen only by the family, its agent and admins (also every unpaid profile).</td></tr>
+    </tbody>
+  </table>
+
+  <h2><span class="n">2.10</span>Reports and blocks</h2>
+  <p><b>Report</b> (⋮ menu on any profile, in both apps): choose a reason — Fake profile, Inappropriate photo, Offensive content, Scam or fraud, Harassment or Other — and add details if you like. Admins review every report, aiming to act within 24 hours: they dismiss it, hide the profile, or suspend the account (section 5.7).</p>
+  <p><b>Block</b> (⋮ menu): the profile disappears for you everywhere. Between families it works <b>both ways</b> and pending interests between them are withdrawn; for an agent it hides the profile from that agent only. Nobody can report or block their own profile. Undo it in <span class="ui">Blocked profiles</span> (More in Wedbook Matrimony, Settings in Wedbook Agent).</p>
+
+  <h2><span class="n">2.11</span>The demo world for store reviewers</h2>
+  <p>Google Play reviewers log in with demo accounts that live in a <b>separate demo world</b>: a demo agent and a demo family with placeholder profiles (generated photos, no real people). Demo accounts see only demo profiles; nobody else, admins included, ever sees demo content. The Wedbook team sets them up on the server, never from the apps.</p>
+</section>
+
+<!-- ======================================================= 3 WEDBOOK MATRIMONY -->
+<section class="chapter ch-m">
+  <header class="ch-head"><div class="ch-num">3</div><div class="t"><div class="ch-kicker">Wedbook Matrimony · for families</div><h1>The families’ app, step by step</h1></div></header>
+  <p class="lead">Wedbook Matrimony is for the bride or groom and their family. One account holds <b>one profile</b>. The app has four tabs — <span class="ui">Browse</span>, <span class="ui">Interested</span>, <span class="ui">My profile</span> and <span class="ui">More</span> — and a bell for notifications on each of them.</p>
+
+  <div class="shots">
+    <figure><img src="../../store/wedbook-matrimony/raw/01_login.png" alt=""><figcaption><b>Log in</b> with mobile number and password.</figcaption></figure>
+    <figure><img src="../../store/wedbook-matrimony/raw/02_browse.png" alt=""><figcaption><b>Browse</b> matching profiles, with search and filters.</figcaption></figure>
+    <figure><img src="../../store/wedbook-matrimony/raw/03_profile.png" alt=""><figcaption><b>A profile</b> — full details open once an interest is accepted.</figcaption></figure>
+  </div>
+
+  <h2><span class="n">3.1</span>Account, log-in and passwords</h2>
+  <h3>Create an account</h3>
+  <ol class="steps">
+    <li>On the log-in screen, under <span class="ui">New here?</span>, tap <span class="ui">Create account</span>, enter the 10-digit mobile number → <span class="ui">Send OTP</span>.</li>
+    <li>Type the 6-digit code from the SMS → <span class="ui">Verify</span>. A new code can be asked after 30 seconds (<span class="ui">Resend code</span>).</li>
+    <li><span class="ui">Create your account</span>: full name, a password (at least 6 characters) typed twice, and tick <span class="ui">I agree to the Terms &amp; Conditions and Privacy Policy</span>.</li>
+    <li>You are in straight away, as a <b>guest</b> (3.3).</li>
+  </ol>
+  <h3>Log in, forgot password, change password</h3>
+  <ul>
+    <li><b>Log in</b> with mobile number and password — no SMS is sent.</li>
+    <li><span class="ui">Forgot password?</span> → mobile number → one-time code → new password twice → <span class="ui">Save and log in</span>.</li>
+    <li>Families who registered through an agent’s web form (or with a very old app) have no password yet. When they try to log in the app says <span class="ui">Set a password for this number first — we’ll send you a code</span> and takes them straight into the same code flow.</li>
+    <li><span class="ui">More → Change password</span> (current password, then the new one twice). An account without a password sees <span class="ui">Set a password</span> instead.</li>
+    <li><span class="ui">Logout</span> is at the bottom of More.</li>
+  </ul>
+  <p class="small muted">The one-time code is sent only at sign-up and for a forgotten password. Codes are valid for 5 minutes, 5 tries each, at most 5 codes an hour per number. The app never sends e-mail.</p>
+
+  <h2><span class="n">3.2</span>Account states</h2>
+  <table class="m">
+    <thead><tr><th style="width:36mm">State (as shown)</th><th>What it means</th><th style="width:52mm">What the family can do</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Guest</td><td>Signed up, no agent chosen yet.</td><td>Browse guest cards; fill in the whole profile; privacy settings.</td></tr>
+      <tr><td class="k">Waiting for approval</td><td>An agent has been chosen; the agent has not approved the account yet.</td><td>As a guest, plus pay the fee. May still switch to another agent.</td></tr>
+      <tr><td class="k">Active</td><td>The agent approved the account (or a gift code did).</td><td>With a paid profile: <b>full access</b> — open profiles, send interests.</td></tr>
+      <tr><td class="k">Not approved</td><td>The agent rejected the account.</td><td>Call the agent, or choose a different agent.</td></tr>
+      <tr><td class="k">Suspended</td><td>Stopped by the agent or an admin.</td><td>Nothing except log out; call the agent.</td></tr>
+    </tbody>
+  </table>
+  <p><b>Full access</b> = an active account <b>and</b> a paid profile. Until then the family browses as a guest.</p>
+
+  <h2><span class="n">3.3</span>Browsing as a guest</h2>
+  <p>A banner says <span class="ui">You are browsing as a guest — register to open profiles</span>. Guests see a teaser card of <b>every live profile in all communities</b>: the main photo (watermarked “Wedbook”), age, job, caste and package, with a lock — no name and nothing else. Details the family switched off are left out of the card too. All filters work for guests except the name search. Tapping a card opens <span class="ui">Get started</span>.</p>
+
+  <h2><span class="n">3.4</span>Get started — the four steps to full access</h2>
+  <p>The <span class="ui">Get started</span> screen (from a locked card, from Browse, or from More) is a checklist; each open step has its own button and finished steps are ticked:</p>
+  <ol class="steps">
+    <li><b>Create your profile</b> — open to guests; no agent needed yet.</li>
+    <li><b>Choose your agent</b> — their mobile number or agent code, or pick from the list.</li>
+    <li><b>Pay ₹150 or use a gift code</b>.</li>
+    <li><b>Agent approval</b> — “Your agent approved your account.” Then: <span class="ui">You are all set</span> → <span class="ui">Start browsing</span>.</li>
+  </ol>
+
+  <h2><span class="n">3.5</span>The profile form — four steps</h2>
+  <p><span class="ui">My profile → Create profile</span> opens the registration form for the bride or groom. A step header shows the four steps; <span class="ui">Next</span> checks the current step, <span class="ui">Back</span> goes back, and the last step’s button saves. Required: <span class="req">name, gender, date of birth and community</span> (all in step 1). When editing an existing profile any step can be opened by tapping its header and <span class="ui">Save changes</span> works on every step. Nothing is sent until you save; leaving with unsaved changes asks first. Details marked <span class="onreq">ON REQUEST</span> are shown only after approval (2.3).</p>
+
+  <div class="form-step"><div class="fh"><span class="num">1</span>Personal details</div>
+    <ul>
+      <li><b>Basic details:</b> full name, gender (bride / groom), date of birth, marital status.</li>
+      <li><b>Community &amp; language:</b> religion, community, subcaste (type to search, or type a new one — it is added when you save), mother tongue, languages known.</li>
+      <li><b>Appearance &amp; lifestyle:</b> height (feet and inches), weight (25–250 kg), complexion, food habit, nationality.</li>
+      <li><b>About:</b> a few lines about yourself. <b>Photos</b> (3.6).</li>
+    </ul></div>
+  <div class="form-step"><div class="fh"><span class="num">2</span>Professional details</div>
+    <ul>
+      <li><b>Education:</b> a table by level — Below 10th, 10th, Intermediate / 12th, Graduation, Post graduation — each with details (school / college, year) and country; highest qualification; other education details.</li>
+      <li><b>Work &amp; income:</b> occupation type (private job, government job, business …), occupation (the profession — see below), other work details (employer, designation), salary / income (e.g. “8 LPA”), other income, work country, work place <span class="onreq">ON REQUEST</span>, and <span class="ui">Lives or works abroad (NRI)</span> with the country and the place abroad <span class="onreq">ON REQUEST</span>.</li>
+    </ul></div>
+  <div class="form-step"><div class="fh"><span class="num">3</span>Horoscope</div>
+    <ul>
+      <li><b>Star &amp; gothram:</b> star (nakshatram), rasi, gothram, birth time.</li>
+      <li><b>Birth details:</b> birth place, birth state, birth country <span class="onreq">ON REQUEST</span>.</li>
+    </ul></div>
+  <div class="form-step"><div class="fh"><span class="num">4</span>Family &amp; contact <span class="onreq">ALL ON REQUEST</span></div>
+    <ul>
+      <li><b>Parents:</b> father’s and mother’s name, occupation and phone.</li>
+      <li><b>Brothers and sisters:</b> Not recorded / No / Yes — Yes asks for elder and younger sisters and brothers (counts) and a few words about them.</li>
+      <li><b>Family</b> details · <b>Property</b> share and details · <b>Native place</b> (city, state) · <b>Contact person</b> and contact phone.</li>
+    </ul></div>
+
+  <h3>Long lists and professions</h3>
+  <p>Any list with more than 8 values (community, subcaste, education, profession, occupation type, mother tongue, religion, countries, star, rasi, languages …) opens a <b>picker</b> with a search box on top. The <b>profession</b> picker groups professions under headings — IT &amp; Software · Medical &amp; Healthcare · Engineering &amp; Core Sectors · Finance, Banking &amp; Accounting · Government, Defense &amp; Law · Education &amp; Research · Business, Sales &amp; Marketing · Media, Arts &amp; Entertainment · Aviation, Hospitality &amp; Travel · Corporate, HR &amp; Operations · Agriculture, Trades &amp; Others · Not Working / Others. Headings cannot be picked; the search matches a profession or a heading (typing “medical” lists every Medical &amp; Healthcare profession). The choice reads, for example, <span class="ui">IT &amp; Software › Software Developer / Engineer</span>.</p>
+
+  <h2><span class="n">3.6</span>Photos</h2>
+  <ul>
+    <li>Up to <b>8 photos</b>. <span class="ui">Add photos</span> → <span class="ui">Take photo</span> (camera) or <span class="ui">Choose from gallery</span> (several at once).</li>
+    <li>Each new photo opens the <b>editor</b>: crop and rotate, starting on a portrait 4:5 frame, with Original / Square / 3:4 / 4:5 / 16:9 presets. Until the form is saved each new photo has <span class="ui">Edit</span> and <span class="ui">Remove</span>.</li>
+    <li>On My profile: <span class="ui">Make main photo</span>, <span class="ui">Remove photo</span>, <span class="ui">View full photo</span>. The main photo is the one everyone sees.</li>
+    <li>Photos are never cut on a profile page: each is shown whole; tapping opens a full-screen viewer (swipe, pinch to zoom).</li>
+  </ul>
+
+  <h2><span class="n">3.7</span>Privacy settings</h2>
+  <p>Opened once right after the profile is created (<span class="ui">One more thing — choose what other families may see</span>, with <span class="ui">Skip for now</span>), and any time from <span class="ui">My profile → Privacy settings</span>.</p>
+  <ul>
+    <li><span class="ui">Always shown</span>: main photo, age, gender.</li>
+    <li>22 switches grouped <b>Personal</b> (name, date of birth, marital status, religion, community / caste, subcaste, mother tongue, languages known, height, weight, complexion, food habit, nationality, about, other photos), <b>Professional</b> (education, profession / occupation, income / package, work country / NRI) and <b>Horoscope</b> (star &amp; rasi, gothram, birth time). Each is <span class="ui">Shown to everyone</span> or <span class="ui">Only after approval</span>.</li>
+    <li><span class="ui">Show my profile to</span>: <b>My community only</b> · <b>Selected communities</b> (tick the extra ones) · <b>All communities</b> (2.1).</li>
+    <li>My profile shows a one-line summary, e.g. <span class="ui">3 details hidden · shown to your community + 2 more</span>.</li>
+  </ul>
+
+  <div class="shots">
+    <figure><img src="../../store/wedbook-matrimony/raw/04_my_profile.png" alt=""><figcaption><b>My profile</b> — your ID, status, publish, privacy and preview.</figcaption></figure>
+    <figure><img src="../../store/wedbook-matrimony/raw/05_privacy.png" alt=""><figcaption><b>Privacy settings</b> — you choose what others see, and which communities.</figcaption></figure>
+    <figure><img src="../../store/wedbook-matrimony/raw/06_interests.png" alt=""><figcaption><b>Interested</b> — every interest you sent and its reply.</figcaption></figure>
+  </div>
+
+  <h2><span class="n">3.8</span>My profile</h2>
+  <p>With no profile yet, the tab shows <span class="ui">Create your profile</span>. Once it exists, the tab is the profile itself:</p>
+  <ul>
+    <li><span class="ui">Your ID</span> — the permanent profile ID (tap to copy), once an agent has been chosen.</li>
+    <li>Its state, with a short explanation: <span class="ui">Not published yet</span> · <span class="ui">Waiting for your agent</span> (paid, waiting for approval) · <span class="ui">Live — other families can see it</span> · <span class="ui">Hidden</span> (the agent hid it). Payment chips: <span class="ui">Pay ₹150</span>, <span class="ui">Verifying payment</span>, <span class="ui">Payment not verified</span>. Once paid, a line says how: by a gift code, in cash to your agent, or online.</li>
+    <li><span class="ui">Publish my profile</span> while it is not published (3.10).</li>
+    <li><span class="ui">Privacy settings</span> and <span class="ui">View as others see it</span>.</li>
+    <li><span class="ui">Edit</span> (the four steps) and <span class="ui">Photos</span>. Everything can be edited at any time, also while waiting for approval.</li>
+    <li>What other families see, and the part <span class="ui">Shared only after approval</span>.</li>
+    <li><span class="ui">Delete profile</span> or <span class="ui">Request deletion</span> (3.16).</li>
+  </ul>
+
+  <h2><span class="n">3.9</span>View as others see it</h2>
+  <p>A preview with two tabs, under the banner <span class="ui">Preview — this is how other families see your profile</span>: <b>Before interest is accepted</b> (public details only, switched-off ones masked, a hidden name shown as “Profile …”, no ID) and <b>After interest is accepted</b> (everything, including the on-request details, with “15 days left”). It works for a published or unpublished profile.</p>
+
+  <h2><span class="n">3.10</span>Publishing: agent → payment → approval</h2>
+  <p><span class="ui">Publish my profile</span> opens a three-step screen: <b>Agent → Payment → Approval</b>.</p>
+  <h3>Step 1 — Agent</h3>
+  <ul>
+    <li><span class="ui">Have a gift code from an agent?</span> — type it and <span class="ui">Apply</span>: you are linked to that agent and the profile is published at once, with no fee.</li>
+    <li><span class="ui">Recommended for you</span> — <span class="ui">Based on your community and native place</span>: approved agents who work with your community, those in your native city first, then your State, then the rest, most clients first (up to 20). Each card shows name, agency, city, agent code, communities, “N clients”, <span class="ui">Call</span> and <span class="ui">Choose</span>.</li>
+    <li><span class="ui">Search all agents</span> — the agent list: search by name, agency or agent code, filter by community and city. Only approved agents are listed (your current agent always first), most clients first.</li>
+    <li><span class="ui">Enter your agent’s mobile number or code</span> — works for any agent, approved or not.</li>
+  </ul>
+  <p>After confirming <span class="ui">Choose …?</span> the account becomes <b>Waiting for approval</b>, the profile moves to that agent and gets its ID, and the agent sees you under Clients. Until the agent approves you, <span class="ui">Change</span> lets you pick a different agent.</p>
+  <h3>Step 2 — Payment: ₹150 by UPI (or a gift code)</h3>
+  <ol class="steps">
+    <li><span class="ui">Pay ₹150 with UPI app</span> opens any UPI app on the phone with the Wedbook UPI ID, the amount and a reference (e.g. “Wedbook WB123”) filled in. Alternatively scan the QR code from another phone, or copy the UPI ID shown.</li>
+    <li>After paying, type the <b>12-digit UPI reference (UTR)</b> from the UPI app’s payment details → <span class="ui">Submit for verification</span>.</li>
+    <li><span class="ui">Payment under verification</span> — an admin checks the money has arrived, usually within a few hours. A notification follows either way.</li>
+    <li>If it is rejected you see <span class="ui">Payment not verified: …</span> with the reason; check the UTR and submit it again (or pay again if no money was taken).</li>
+  </ol>
+  <p>Instead of paying: <span class="ui">Use a gift code</span>. Or pay the agent in cash — the agent records it and the app shows it as paid.</p>
+  <div class="box m"><p><b>Google Play version.</b> The Play Store build shows no UPI payment — the payment step says <span class="ui">Online payment isn’t available in this version yet</span>. Families publish with a gift code, or pay their agent in cash and the agent records it. Everything else is the same.</p></div>
+  <h3>Step 3 — Approval</h3>
+  <p><span class="ui">Waiting for your agent’s approval</span> with a call button, then <span class="ui">Your profile is live</span>. Payment and approval may happen in either order; the profile goes live when both are done.</p>
+
+  <h2><span class="n">3.11</span>Browse with full access</h2>
+  <p>With full access, Browse lists the live profiles of the communities your agent works with, plus profiles whose families chose to be shown to all communities or to yours. It starts with the opposite gender to your profile; the <span class="ui">Bride</span> / <span class="ui">Groom</span> chips change that (tap again to see both). Cards show photo, name, age, height, community · subcaste, education and profession, an <span class="ui">Interested</span> chip where you already sent one, and <span class="ui">Some details hidden</span> where the family hid some.</p>
+  <p><b>Search by name</b> and <span class="ui">Filters</span>:</p>
+  <div class="chips"><span>Age range</span><span>Height range (feet / inches)</span><span>Community</span><span>Subcaste (of the chosen communities)</span><span>Education</span><span>Profession — single ones, or a whole heading</span><span>Occupation type</span><span>Marital status</span><span>Religion</span><span>Mother tongue</span><span>Food habit</span><span>Complexion</span><span>Works in (work country)</span><span>Living abroad (NRI) only + countries</span><span>Place (town or city)</span></div>
+  <p>Long lists are picker fields (search, tick, <span class="ui">Done</span>); short lists are chips. In the profession picker a heading can be ticked — <span class="ui">All of IT &amp; Software</span> — and shows as “IT &amp; Software (all)”. The place filter matches the work place, place abroad or native town without revealing them. <span class="ui">Sort by</span>: Newest first, Oldest first, Name (A–Z), Age (young to old), Age (old to young). <span class="ui">Show matches</span> applies; <span class="ui">Clear all</span> resets. Photos of other profiles are watermarked with your agent’s bureau name.</p>
+
+  <h2><span class="n">3.12</span>A profile page</h2>
+  <ul>
+    <li>The photos, shown whole (tap for full screen), then <b>Personal</b>, <b>Education &amp; career</b>, <b>Horoscope</b> and <b>About</b>. The app never shows which agent manages the profile.</li>
+    <li><span class="ui">I’m interested</span> → an optional note for your agent (e.g. “Family is in Guntur, happy to meet”) → <span class="ui">Send</span>. Your agent follows up with the other family’s agent.</li>
+    <li>The interest then shows its state on the page: <span class="ui">Waiting for reply</span> (with <span class="ui">Withdraw</span>) · <span class="ui">Details shared with you</span> — the <b>Family &amp; contact details</b> card with the on-request details and “N days left” · <span class="ui">Not taken forward</span> (declined) · <span class="ui">You withdrew this interest</span> · <span class="ui">Details no longer shared</span> (revoked) · <span class="ui">Sharing period is over</span> (after 15 days). Where allowed, <span class="ui">Express interest again</span>.</li>
+    <li>Phone numbers in shared details have <span class="ui">Copy</span>.</li>
+    <li>⋮ <span class="ui">More options</span>: <span class="ui">Report profile</span>, <span class="ui">Block</span> (2.10).</li>
+  </ul>
+
+  <h2><span class="n">3.13</span>Interests: sent and received</h2>
+  <p>The <span class="ui">Interested</span> tab lists every interest you sent, newest first, with a chip — <span class="ui">Waiting</span>, <span class="ui">Details shared · 12 days</span>, <span class="ui">Declined</span>, <span class="ui">Withdrawn</span>, <span class="ui">Access ended</span>, <span class="ui">Expired</span> — the date sent, <span class="ui">View profile</span>, and <span class="ui">Withdraw</span> while waiting. It needs full access.</p>
+  <div class="box m"><p><b>Interests in <i>your</i> profile</b> go to your agent, not to you in the app. Your agent sees the interested family’s profile and their agent’s contact, talks to you, and accepts or declines. When your agent accepts, that family sees your on-request and switched-off details for 15 days.</p></div>
+
+  <h2><span class="n">3.14</span>Notifications</h2>
+  <p>The bell on every tab counts what needs you plus new updates. The <span class="ui">Notifications</span> screen lists <b>Needs your action</b> first, then <b>Updates</b>, newest first, each with a “new” dot since your last visit; tapping one opens the right place. It refreshes when the app opens and every minute while it is open.</p>
+  <table class="m">
+    <thead><tr><th style="width:45mm">Needs your action</th><th>Updates</th></tr></thead>
+    <tbody><tr>
+      <td>Payment due (an unpaid profile) · An accepted interest ends within 3 days</td>
+      <td>Account approved · Account not approved · Interest accepted / declined / access ended · Payment received (also cash) · Payment not verified (with the reason) · Agent change approved / rejected · Deletion approved / rejected</td>
+    </tr></tbody>
+  </table>
+
+  <h2><span class="n">3.15</span>Changing agent</h2>
+  <ul>
+    <li><b>Not yet active</b> (guest, waiting, or not approved): simply choose another agent on the publish screen or in Get started.</li>
+    <li><b>Active:</b> <span class="ui">More → Change agent</span> → the agent list → <span class="ui">Move to …?</span> with an optional reason → <span class="ui">Send request</span>. Your <b>current</b> agent (or an admin) approves or rejects; until then nothing changes and you can <span class="ui">Cancel request</span>. When approved, you and your profile move to the new agent. Your profile ID stays the same.</li>
+  </ul>
+
+  <h2><span class="n">3.16</span>Deleting the profile</h2>
+  <ul>
+    <li><b>Not paid yet:</b> <span class="ui">Delete profile</span> deletes it and its photos at once.</li>
+    <li><b>Paid:</b> <span class="ui">Request deletion</span> (reason optional). Your agent (or an admin) approves — the profile and photos are deleted for good; the payment record stays — or rejects. While waiting the profile shows <span class="ui">Delete requested</span> and you can cancel.</li>
+    <li>After deleting, you may register a new profile; it needs a new fee (a gift code covers one profile only).</li>
+  </ul>
+
+  <h2><span class="n">3.17</span>The More tab</h2>
+  <ul>
+    <li><span class="ui">My agent</span> card: name, agency, city, phone with <span class="ui">Call</span>, agent code, communities and “N clients” — or <span class="ui">Choose your agent</span>. Your account state and your ID (tap to copy).</li>
+    <li><span class="ui">Get started</span> (until you have full access) · <span class="ui">Change agent</span> · <span class="ui">Change password</span> or <span class="ui">Set a password</span> · <span class="ui">Blocked profiles</span> · <span class="ui">Logout</span>.</li>
+    <li><span class="ui">Delete my account</span> opens the deletion page (6.1). The team confirms by phone, then deletes the account, profile and photos within 7 days; payment records are kept as the law requires.</li>
+  </ul>
+
+</section>
+
+<!-- ======================================================= 4 WEDBOOK AGENT -->
+<section class="chapter ch-a">
+  <header class="ch-head"><div class="ch-num">4</div><div class="t"><div class="ch-kicker">Wedbook Agent · for marriage bureau agents</div><h1>The agents’ app, step by step</h1></div></header>
+  <p class="lead">Wedbook Agent is the workspace of a marriage bureau. The bottom bar has five tabs — <span class="ui">Profiles</span>, <span class="ui">Requests</span>, <span class="ui">Clients</span>, <span class="ui">Shortlists</span>, <span class="ui">More</span> — and the app bar has a bell for notifications.</p>
+
+  <div class="shots">
+    <figure><img src="../../store/wedbook-agent/raw/01_login.png" alt=""><figcaption><b>Log in</b> with mobile number and password.</figcaption></figure>
+    <figure><img src="../../store/wedbook-agent/raw/02_profiles.png" alt=""><figcaption><b>Profiles</b> — every live profile of your communities.</figcaption></figure>
+    <figure><img src="../../store/wedbook-agent/raw/03_profile_detail.png" alt=""><figcaption><b>Profile page</b> — contacts only after approval.</figcaption></figure>
+  </div>
+
+  <h2><span class="n">4.1</span>Signing up</h2>
+  <ol class="steps">
+    <li>Under <span class="ui">New agent?</span> tap <span class="ui">Create account</span> → <b>Verify your mobile number</b>: the number becomes your log-in ID; a 6-digit code is sent by SMS (<span class="ui">Send OTP</span>, <span class="ui">Verify</span>, <span class="ui">Resend OTP</span> after 30 seconds).</li>
+    <li><b>Your details:</b> full name; bureau / agency name; <b>State</b> (<span class="ui">Decides your agent code — it cannot be changed later</span>); the communities you work with — <span class="ui">Up to 3 now — you can add more later (₹1000 each)</span>; a password (at least 6 characters) twice; and the Terms &amp; Conditions / Privacy Policy tick.</li>
+    <li>You go straight to the app. Your agent code is issued at once (e.g. KA1A) and shown in More and Settings — share it with families so they can choose you.</li>
+  </ol>
+  <p class="small">Accounts created before agent codes existed are asked once, full-screen, to <span class="ui">Choose your State</span> (“this cannot be changed later”); the code is issued when they confirm.</p>
+
+  <h2><span class="n">4.2</span>Log-in and passwords</h2>
+  <ul>
+    <li><b>Log in</b> with mobile number and password.</li>
+    <li><span class="ui">Forgot password?</span> → mobile number → SMS code → new password twice → <span class="ui">Save and log in</span>.</li>
+    <li>No SMS arriving? <span class="ui">Can’t get the code? Ask the admin</span> sends a request to the admins. They check it is really you and send a <b>temporary password</b> by phone or WhatsApp. Logging in with it opens <span class="ui">Set a new password</span> (temporary password, new password, confirm) before anything else.</li>
+    <li><span class="ui">Settings → Change password</span> (current, new, confirm). <span class="ui">Logout</span> is in More.</li>
+    <li>A suspended account sees only the <span class="ui">Account suspended</span> screen (contact the admin).</li>
+  </ul>
+
+  <h2><span class="n">4.3</span>Approved or not yet</h2>
+  <p>Until you have 10 live clients (2.6) a <span class="ui">Not approved yet</span> banner on Profiles and More says, for example: <span class="ui">3 of 10 clients live. Until you have 10, you see only your own profiles and clients, and families can’t find you in the agents list. Give your free gift codes to families to get started.</span> It links to <span class="ui">Gift codes</span>. Settings shows <span class="ui">Approved agent ✓</span> or <span class="ui">3 / 10 clients</span>. When you are approved, a notification says <span class="ui">You are approved — families can now find you in the agents list</span>.</p>
+
+  <h2><span class="n">4.4</span>The Profiles tab</h2>
+  <p>A grid of cards: photo, name (or “Profile …” when hidden), age with the date of birth — <span class="ui">27 yrs (12 Apr 1998)</span> — height as 5′ 3″, community, work country or NRI country with an NRI badge, an <span class="ui">On hold</span> chip when a profile is held for you, and <span class="ui">Hidden by the family</span> where details are masked. Your own clients’ profiles also show their ID.</p>
+  <p><b>Which profiles appear:</b> approved agents see the live profiles shown to any of their communities (2.1), plus all their own clients’ profiles in any status and profiles on hold for them; blocked profiles never appear. Not-approved agents see only their own (2.6).</p>
+  <p><b>Search</b> <span class="ui">Search by name or ID</span> (an ID only finds your own clients’ profiles). <span class="ui">Filters</span>:</p>
+  <div class="chips"><span>Looking for: Bride / Groom / Both</span><span>Age range</span><span>Height range</span><span>Community</span><span>Subcaste</span><span>Education</span><span>Profession — single or a whole heading</span><span>Occupation type</span><span>Marital status</span><span>Complexion</span><span>Religion</span><span>Mother tongue</span><span>Languages known</span><span>Food habit</span><span>Works in (work country)</span><span>NRI profiles only + countries</span><span>Rasi</span><span>Nakshatram</span><span>Place (work place or native city)</span><span>Sort by</span></div>
+  <p>Long lists have a search box; subcastes show only for the chosen communities; the place filter finds a town without revealing it. Sort: Newest first, Oldest first, Name (A-Z), Age (low to high), Age (high to low). <span class="ui">Show results</span> applies. <span class="ui">Save these filters</span> keeps a named set on this phone, shown as a quick chip above the list. The app bar opens <span class="ui">My uploads</span> (4.10).</p>
+
+  <h2><span class="n">4.5</span>A profile page</h2>
+  <ul>
+    <li>A photo header (each photo whole; tap for full screen with swipe and zoom), chips (gender, age and date of birth, community, NRI, status), quick tiles, then <b>Details</b>, <b>Horoscope</b> and <b>About</b>. For your own clients: the ID (tap to copy).</li>
+    <li>The <b>Personal details</b> section follows the contact state: <span class="ui">Request contact details</span> → <span class="ui">Request sent — waiting for approval</span> → once approved: native place, birth place, work place and place abroad, parents with their phones (<span class="ui">Call</span>, <span class="ui">Copy</span>), brothers and sisters, property, family details and the contact person, with the days left. Rejected, revoked or expired requests say so, and you can ask again.</li>
+    <li><span class="ui">Share</span> (4.8) and <span class="ui">Shortlist</span> (4.9).</li>
+    <li>⋮ menu: <span class="ui">Edit profile</span> (your clients) · <span class="ui">Request hold</span> or <span class="ui">Put on hold</span> · <span class="ui">Cancel hold request</span> · <span class="ui">Release hold</span> · <span class="ui">Delete profile</span> (your clients; permanent — marking Engaged or Married keeps the record instead) · <span class="ui">Report profile</span> · <span class="ui">Block</span>.</li>
+    <li>A hold banner above the buttons shows the current hold state.</li>
+  </ul>
+
+  <h2><span class="n">4.6</span>Contact requests — the Requests tab</h2>
+  <p>To see another agent’s client’s on-request details: <span class="ui">Request contact details</span> on the profile, with an optional note — the profile’s agent sees your name and bureau. The <span class="ui">Requests</span> tab has two tabs, each listing <b>hold requests first</b>, then contact requests; the tab badge counts what waits for you.</p>
+  <ul>
+    <li><span class="ui">Received</span> — requests on your clients’ profiles, with the requester’s name and bureau: <span class="ui">Approve</span> (access for 15 days) or <span class="ui">Reject</span>; an approved one shows the days left and <span class="ui">Revoke access</span>.</li>
+    <li><span class="ui">Sent</span> — your own requests with their state and expiry. They never show who the profile’s agent is.</li>
+  </ul>
+
+  <h2><span class="n">4.7</span>Holds</h2>
+  <p>When your client is in serious talks with a family, ask to put that profile <b>on hold</b> so other agents stop offering it: <span class="ui">Request hold</span> with a note (e.g. “talks with my client”). The profile’s agent (or an admin) approves or rejects it under Requests → Received. Once approved the profile is <b>On hold</b>: hidden from every other agent and family and its shared links stop working, but it stays visible to you (<span class="ui">On hold for your client</span>). Only one hold at a time: approving one rejects the other waiting requests. The holder, the profile’s agent or an admin ends it with <span class="ui">Release hold</span>; you can <span class="ui">Cancel hold request</span> while it waits. The profile’s own agent or an admin can <span class="ui">Put on hold</span> directly. Every hold stays in the log.</p>
+
+  <div class="shots">
+    <figure><img src="../../store/wedbook-agent/raw/04_profile_form.png" alt=""><figcaption><b>Edit a client’s profile</b> in four steps.</figcaption></figure>
+    <figure><img src="../../store/wedbook-agent/raw/05_clients.png" alt=""><figcaption><b>Clients</b> — approvals, interests, transfers and deletes.</figcaption></figure>
+    <figure><img src="../../store/wedbook-agent/raw/06_share.png" alt=""><figcaption><b>Share</b> — link, PDF or photo card, always masked.</figcaption></figure>
+  </div>
+
+  <div class="keep">
+  <h2><span class="n">4.8</span>Sharing profiles</h2>
+  <p><span class="ui">Share</span> opens <span class="ui">Share profile — Choose how to send it. Contact details are never included.</span></p>
+  <table class="a">
+    <thead><tr><th style="width:40mm">Way</th><th>What the client receives</th></tr></thead>
+    <tbody>
+      <tr><td class="k">WhatsApp message + link</td><td>A short summary and a private web page (6.3) with the watermarked photos, details, horoscope and about text. WhatsApp shows a preview card.</td></tr>
+      <tr><td class="k">PDF bio-data</td><td>A one-page A4 PDF — the main photo and up to 3 more (watermarked), the details grouped Personal / Education &amp; career / Horoscope, About, and your bureau name — sent as a document through the phone’s share sheet.</td></tr>
+      <tr><td class="k">Photo card</td><td>One image with the main photo and the key details.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>All three follow the masking rules of 2.5: no on-request or switched-off details, no ID, no uploader. Every share is logged. A client’s profile whose fee is not paid cannot be shared.</p>
+
+  <h2><span class="n">4.9</span>Shortlists</h2>
+  <p><span class="ui">Shortlist</span> on a profile → pick or type a client label (e.g. “Ramesh’s daughter”). The <span class="ui">Shortlists</span> tab groups the saved profiles by label; open one or remove it. A name the family hid appears as “Profile …”.</p>
+
+  <h2><span class="n">4.10</span>My uploads — your clients’ profiles</h2>
+  <p>From the Profiles app bar or More. Every profile of your clients, with its ID, age and date of birth and a status chip. Change the status:</p>
+  <div class="chips"><span>Active — visible to other agents</span><span>On hold — talks in progress, hidden from others</span><span>Engaged — hidden from others</span><span>Married — hidden from others</span><span>Hidden — only you can see it</span></div>
+  <p>A profile whose fee is not paid stays Hidden until it is paid. There is no “Add profile” button: families add their own profiles in Wedbook Matrimony or through your registration link.</p>
+
+  <h2><span class="n">4.11</span>The Clients tab</h2>
+  <p>Search <span class="ui">by name, phone or ID</span>. Four tabs, each with its own badge; the app bar has <span class="ui">Registration form</span> (4.13).</p>
+  <h3>Clients</h3>
+  <ul>
+    <li>Families waiting for you come first, with <span class="ui">Approve</span> / <span class="ui">Reject</span>. Approving makes the account active; a paid profile goes live at once, an unpaid one when it is paid (<span class="ui">Their profile goes live only after they pay the registration fee</span>). Rejecting means the family cannot use Wedbook Matrimony with you (only an admin can undo it; the family may choose another agent).</li>
+    <li>Each row shows the profile, its fee state (<span class="ui">Paid · UPI</span>, <span class="ui">Paid · cash</span>, <span class="ui">Paid · gift code</span>, <span class="ui">Fee not paid</span>), how they registered (App / Form) and any pending transfer or delete.</li>
+  </ul>
+  <h3>A client’s page</h3>
+  <ul>
+    <li>Phone with <span class="ui">Call</span> and <span class="ui">WhatsApp</span>; registered via; client since; approved on; last log-in. <span class="ui">Suspend</span> (they keep the account but cannot browse or send interests) and <span class="ui">Activate</span>.</li>
+    <li>Their profile with ID and fee state. For an unpaid profile: <span class="ui">Mark paid (cash)</span> (optional note such as a receipt number) and <span class="ui">Use a gift code</span> (“Use one of your free gift codes (n left)? The profile goes live now.”).</li>
+    <li>The client’s interests: the profile they liked, the state and days left, and <b>the other agent’s name, agency, phone and code</b> with a call button.</li>
+    <li>Their agent-change and delete requests.</li>
+  </ul>
+  <h3>Interests</h3>
+  <p>Interests other families sent to your clients’ profiles: the interested family and their profile, and <b>their agent’s name, agency, phone and agent code</b>, so you can call. <span class="ui">Accept</span> — “the client and their agent see the details for 15 days” — or <span class="ui">Decline</span>. An accepted one shows the days left and <span class="ui">Revoke</span>. While an interest is waiting or accepted you can open the interested family’s profile, even if it is outside your communities.</p>
+  <h3>Transfers</h3>
+  <p><span class="ui">Needs your decision</span>: your clients asking to move to another agent — <span class="ui">Approve</span> (the client and their profile move; you no longer see them) or <span class="ui">Reject</span>. <span class="ui">Moving to you</span>: families joining you from another agent (for information). Waiting contact and hold requests on a moved profile go to the new agent.</p>
+  <h3>Deletes</h3>
+  <p>Clients asking to delete a <b>paid</b> profile, with their reason: <span class="ui">Approve delete</span> (permanent, photos too) or <span class="ui">Reject</span> (the profile stays).</p>
+
+  <h2><span class="n">4.12</span>Editing a client’s profile</h2>
+  <p><span class="ui">Edit profile</span> opens the same four steps the family uses (3.5) — Personal details, Professional details, Horoscope, Family &amp; contact — with the same searchable pickers, grouped professions and photo editor (up to 8 photos). Each step header can be tapped and <span class="ui">Save</span> works on every step. The last step also holds:</p>
+  <ul>
+    <li><b>Profile status</b> (Active, On hold, Engaged, Married, Hidden).</li>
+    <li>A <b>Privacy</b> card: the same switches as the family’s (<span class="ui">Shown to everyone</span> / <span class="ui">Only after approval</span>) and <span class="ui">Show this profile to</span> — Own community only / Selected communities / All communities.</li>
+  </ul>
+  <p>The family can see and change everything you edit.</p>
+
+  <h2><span class="n">4.13</span>The registration link</h2>
+  <p><span class="ui">Clients → Registration form</span> shows your permanent personal link with <span class="ui">Copy link</span>, <span class="ui">Share on WhatsApp</span> and <span class="ui">Rotate link</span> (makes a new link; the old one stops working at once). A family who opens it fills in the four-step web form (6.4) on their phone; they appear under Clients, waiting for your approval, with their profile already filled in and hidden. They then install Wedbook Matrimony and set a password with <span class="ui">Forgot password?</span>, and the profile is published by payment, cash or one of your gift codes.</p>
+
+  <h2><span class="n">4.14</span>Gift codes</h2>
+  <p><span class="ui">More → Gift codes</span> (also from the banner): the number unused and used; each unused code with <span class="ui">Copy</span> and <span class="ui">Share</span> (WhatsApp text: “Your free Wedbook Matrimony gift code: WB-K7M2QX. Install Wedbook Matrimony, fill in your profile and enter this code when you publish it — no ₹150 fee. Your agent: <i>name (code)</i>”); used codes with the family’s name and date. <span class="ui">Need more codes? Ask the admin.</span> When a family uses one you get a notification.</p>
+
+  <h2><span class="n">4.15</span>Settings and extra communities</h2>
+  <ul>
+    <li><b>Account:</b> bureau / agency name and <span class="ui">My city</span> — families see your name, agency, city and phone when choosing an agent.</li>
+    <li><span class="ui">Your agent code</span> (tap to copy) and your approval state.</li>
+    <li><span class="ui">My communities</span> and <span class="ui">Request another community</span>. While you have fewer than 3, a request is free and an admin approves it. From the 4th: <span class="ui">This is your 4th community: one-time fee ₹1000</span> → <span class="ui">Pay the community fee</span>: <span class="ui">Pay ₹1000 with UPI app</span>, a QR code or the UPI ID → type the 12-digit UTR → <span class="ui">Submit for verification</span> → an admin checks the payment and adds the community. A rejected payment shows the reason with <span class="ui">Submit again</span>. Pending and past requests show their fee and payment state. In the Play Store build: <span class="ui">Extra communities can’t be paid in this version yet — the admin can add them for you</span>.</li>
+    <li><span class="ui">Change password</span> · <span class="ui">Blocked profiles</span> (unblock) · <span class="ui">Delete my account</span>.</li>
+  </ul>
+
+  <h2><span class="n">4.16</span>Notifications</h2>
+  <p>The bell shows a red count of things that need you. <span class="ui">Notifications</span> lists <b>Needs your action</b> then <b>Updates</b>, newest first, with a dot on new ones; tapping opens the place to act.</p>
+  <table class="a">
+    <thead><tr><th style="width:50%">Needs your action</th><th>Updates</th></tr></thead>
+    <tbody><tr>
+      <td>A contact request or a hold request on your client’s profile · A new client waiting for approval · An interest in your client’s profile · A client wants to move to another agent · A client asks to delete a paid profile</td>
+      <td>Decisions on your contact and hold requests · Community request decided · An interest of your client accepted or declined · “X is now your client” (transfer) · Your payment not verified · You are approved · A gift code was used</td>
+    </tr></tbody>
+  </table>
+
+  <h2><span class="n">4.17</span>The More tab</h2>
+  <p>Your card (name, agency, phone, agent code; an <b>Admin</b> chip for admins) and the approval banner, then <span class="ui">My uploads</span>, <span class="ui">Gift codes</span> (n unused), <span class="ui">Admin</span> (admins only, with a badge), <span class="ui">Settings</span>, <span class="ui">Delete my account</span> and <span class="ui">Logout</span>, and the app version.</p>
+  <p><b>Deleting an agent account</b> opens the deletion page (6.1). An admin confirms with you first. While you still manage clients or profiles the account cannot be deleted — they are first moved to another agent (or deleted with the families’ consent). Then your name, phone, password, agency and communities are removed and the account is closed; your agent code is never reused.</p>
+</section>
+
+<!-- ======================================================= 5 ADMIN -->
+<section class="chapter ch-ad">
+  <header class="ch-head"><div class="ch-num">5</div><div class="t"><div class="ch-kicker">Admin · inside Wedbook Agent</div><h1>Admin tools</h1></div></header>
+  <p class="lead">Admins use the same Wedbook Agent app. An agent account becomes an admin with <span class="ui">Make admin</span> (and back with <span class="ui">Make agent</span>). Admins open everything from <span class="ui">More → Admin</span>.</p>
+
+  <h2><span class="n">5.1</span>What an admin can do anywhere in the app</h2>
+  <ul>
+    <li>See <b>every real profile</b> in all communities and statuses (never the demo world), and every client of every agent.</li>
+    <li>Decide anything a profile’s own agent decides: approve or reject <b>contact requests</b>, <b>hold requests</b>, <b>interests</b> (accept, decline, revoke), <b>transfers</b> and <b>delete requests</b>; approve, reject, suspend and re-activate families; record a <b>cash</b> payment; apply a gift code for a client (from that client’s agent’s codes); edit or delete any profile.</li>
+    <li>Admins count as approved agents, pick a State and get an agent code like everyone else, and can be given any communities without a fee.</li>
+  </ul>
+
+  <h2><span class="n">5.2</span>The admin dashboard</h2>
+  <p>Tiles with live counts: Active agents · Awaiting approval · Not approved agents · Active profiles · Shares (7 days) · Profiles on hold · Hold requests waiting · Customers waiting · Active customers · Guests (no agent) · Paid registrations. Below, the <b>Manage</b> list (each with a badge for what is waiting): Pending agents · Agents · Not approved agents · Customers · Payments to verify · Community requests · Password resets · Reports · Account deletion requests · Master lists — and <b>Logs</b>: Share log, Contact log. The admin’s bell also lists payments to verify, password resets, reports and deletion requests.</p>
+
+  <h2><span class="n">5.3</span>Agents</h2>
+  <p>Search by name, phone or agent code; filter All / Pending / Active / Suspended and Approved / Not approved. Each agent shows their code, status, <span class="ui">Approved</span> or <span class="ui">3/10 clients</span>, gift codes left and communities. Actions:</p>
+  <ul>
+    <li><span class="ui">Edit</span> communities — any number, no fee.</li>
+    <li><span class="ui">Approve now</span> — approve before 10 live clients (they see all profiles of their communities and appear in the agent list at once).</li>
+    <li><span class="ui">Add gift codes</span> — 1 to 50 more codes.</li>
+    <li><span class="ui">Reset password</span> — type a temporary password and tell the agent by phone or WhatsApp; they must change it at their next log-in. (Not for your own account.)</li>
+    <li><span class="ui">Suspend</span> / <span class="ui">Activate</span>, <span class="ui">Make admin</span> / <span class="ui">Make agent</span>.</li>
+  </ul>
+  <p class="small muted"><span class="ui">Pending agents</span> only matters for accounts from before version 2.13, when admins activated new agents; new agents are active from sign-up, so the list is normally empty. <span class="ui">Not approved agents</span> lists agents below 10 live clients, to approve by hand.</p>
+
+  <h2><span class="n">5.4</span>Customers (families)</h2>
+  <p>All Wedbook Matrimony accounts across all agents. Filter by Guest / Pending / Active / Suspended / Rejected; search by name, phone or ID. Each row shows the agent, the profile and its fee state. Actions: <span class="ui">Activate</span>, <span class="ui">Suspend</span>, <span class="ui">Reject</span>, and <span class="ui">Reassign agent</span> — the family and their profile move to the chosen agent (a guest gets that agent and becomes pending).</p>
+
+  <h2><span class="n">5.5</span>Payments to verify</h2>
+  <p>Every UPI payment whose UTR has been submitted. Filters: To verify / Paid / Rejected / All. Each shows what it is for (<b>Registration fee</b> with the family and profile, or <b>Extra community</b> with the agent and community), the amount, the <b>UTR</b> (copy), the reference (WB…), and when it was submitted.</p>
+  <ol class="steps">
+    <li>Check your bank or UPI app: has this exact amount arrived with this UTR?</li>
+    <li><span class="ui">Approve</span> — a registration fee is marked paid and the profile goes live if the family is approved; an extra community is added to the agent.</li>
+    <li>Or <span class="ui">Reject</span> with a reason (3–200 characters, e.g. “No payment with this UTR found”). The payer sees the reason and can submit a corrected UTR.</li>
+  </ol>
+
+  <h2><span class="n">5.6</span>Community requests and password resets</h2>
+  <ul>
+    <li><b>Community requests:</b> agents asking for another community. Free ones (under 3): approve or reject. Paid ones show the fee and payment state; approving needs the payment submitted (approving also verifies it). Rejecting a request whose payment was already submitted marks it <span class="ui">refund due</span> — return the ₹1000 to the agent outside the app.</li>
+    <li><b>Password resets:</b> agents who used <span class="ui">Ask the admin</span>. Call to check it is them, then approve by typing a temporary password, or reject. (Most agents now reset their own password by SMS code; their open requests close automatically.)</li>
+  </ul>
+
+  <h2><span class="n">5.7</span>Reports</h2>
+  <p>Profiles reported by agents and families. Filters: Open / Actioned / Dismissed / All. Each report shows the reason and details, who reported it (family or agent, with name and phone), the profile, the family behind it, the uploading agent, and how many reports that profile has. Each action asks for confirmation and an optional note:</p>
+  <ul>
+    <li><span class="ui">Dismiss</span> — nothing changes for the profile; the report is closed.</li>
+    <li><span class="ui">Hide profile</span> — the profile is hidden from everyone but its owners; every open report on it is closed.</li>
+    <li><span class="ui">Suspend account</span> — suspends the family’s account (or the uploading agent when there is no family account; never an admin) and hides the profile.</li>
+  </ul>
+
+  <h2><span class="n">5.8</span>Account deletion requests</h2>
+  <p>Requests from the website’s deletion page. Filters: Pending / Done / Rejected / All. Each shows the app, phone, name, reason and whether an account exists with that number. The request is not verified, so <b>call or WhatsApp the number first</b>. Then:</p>
+  <ul>
+    <li><span class="ui">Delete account</span> — a family’s profile, photos and account are deleted (payment records keep only the amount). An agent who still has clients or profiles cannot be deleted (<span class="ui">This agent still has data</span>) — reassign or remove them first; otherwise the agent’s personal details and communities are wiped and the account closed.</li>
+    <li><span class="ui">Reject</span> with a note (e.g. “Could not confirm with the person”).</li>
+  </ul>
+  <p>The promise on the website: deleted within 7 days of confirming.</p>
+
+  <h2><span class="n">5.9</span>Master lists</h2>
+  <p>The lists every form and filter uses come from here — the apps never hard-code them. Lists: Community · Subcaste (each under a community) · Education · Profession headings and Professions · Marital status · Complexion · Countries (NRI, work, birth, nationality, education; India first) · Religion · Languages (mother tongue and languages known) · Food habit · Nakshatram (27 stars) · Rasi (Indian and English names, e.g. Mesha / Aries).</p>
+  <ul>
+    <li><b>Add</b>, <b>rename</b> and <b>switch off</b> (<span class="ui">Hidden from the app</span>) — rows are never deleted, so old profiles keep their values.</li>
+    <li><b>Professions</b> sit under <b>Profession headings</b>: add, rename, reorder or switch off a heading (switching it off hides its professions); every profession needs a heading, and editing a profession can move it to another heading.</li>
+    <li>Subcastes also grow by themselves when families or agents type a new one.</li>
+    <li>The States list (which decides agent codes) is complete for India and fixed; it has no tab.</li>
+  </ul>
+
+  <h2><span class="n">5.10</span>Logs</h2>
+  <p><span class="ui">Share log</span>: every share — who, which profile, how (link, PDF, card) and when. <span class="ui">Contact log</span>: every contact request and decision, including the access given automatically when an interest is accepted. To end someone’s access early, use <span class="ui">Revoke access</span> in Requests (admins see every request there) or <span class="ui">Revoke</span> on an interest.</p>
+</section>
+
+<!-- ======================================================= 6 WEBSITE -->
+<section class="chapter">
+  <header class="ch-head"><div class="ch-num">6</div><div class="t"><div class="ch-kicker">Open to everyone</div><h1>The website and public pages</h1></div></header>
+  <p class="lead">The server that runs the apps also serves a small public website in the Wedbook Matrimony wine-and-gold look. No log-in, no tracking, mobile-friendly.</p>
+
+  <h2><span class="n">6.1</span>The website pages</h2>
+  <table>
+    <thead><tr><th style="width:40mm">Page</th><th>What it says</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Home</td><td>What Wedbook Matrimony is (“through marriage bureau agents known to you”), how it works in five steps, the ₹150 price, a privacy summary, and download buttons for both apps.</td></tr>
+      <tr><td class="k">Pricing</td><td>₹150 per profile, one-time — no subscription or renewal, one profile per account; the agent can record a cash payment. Free: installing, signing in, guest browsing, and Wedbook Agent for agents.</td></tr>
+      <tr><td class="k">Refund &amp; Cancellation</td><td>Full refund on request until the profile is approved and live; not refundable after that; a double payment is always refunded; an unpaid profile can be deleted in the app any time, a paid one with the agent’s approval.</td></tr>
+      <tr><td class="k">Terms &amp; Conditions</td><td>The rules for both apps and the site, including who may use it (people of marriageable age, or their parents with consent), objectionable content that is not allowed, and how reporting and blocking work.</td></tr>
+      <tr><td class="k">Privacy Policy</td><td>One page per app (Wedbook Matrimony, Wedbook Agent): what is collected, why, who sees it, service providers, how long data is kept, deletion, rights under India’s DPDP Act 2023, children, security and the grievance contact.</td></tr>
+      <tr><td class="k">About us · Contact us</td><td>Who runs Wedbook and how to reach the team (address, phone / WhatsApp, e-mail as configured).</td></tr>
+      <tr><td class="k">Shipping &amp; Delivery</td><td>Wedbook is a digital service; nothing is shipped.</td></tr>
+      <tr><td class="k">Delete account</td><td>A form (which app, registered mobile number, optional name and reason) — one general page and one per app, linked from the apps’ settings and the Play listings. It explains what is deleted and what is kept. Requests reach the admins (5.8). Limited to 10 requests an hour per network.</td></tr>
+      <tr><td class="k">Downloads</td><td>The current Wedbook Matrimony and Wedbook Agent APK files, for installing outside the Play Store.</td></tr>
+    </tbody>
+  </table>
+
+  <h2><span class="n">6.2</span>Who the website is for</h2>
+  <p>Families and agents who want to read the rules before signing up, Google Play (which checks the privacy and deletion pages), and anyone asking for an account to be deleted.</p>
+
+  <h2><span class="n">6.3</span>The shared profile page</h2>
+  <p>The private link an agent sends on WhatsApp opens a masked profile page:</p>
+  <ul>
+    <li>Watermarked photos, each shown whole (tap for full screen), the public details grouped Personal / Education &amp; career / Horoscope, and the about text — with the family’s switched-off details left out.</li>
+    <li>The sharing bureau’s name at the top and the footer <span class="ui">Contact your agent for details</span>. No contacts, no on-request details, no profile ID, no uploader.</li>
+    <li>WhatsApp shows a preview card; search engines are told not to list the page.</li>
+    <li>The page stops working when the profile is hidden, on hold, engaged, married or deleted.</li>
+  </ul>
+
+  <h2><span class="n">6.4</span>The agent’s registration form</h2>
+  <p>Each agent’s personal link opens a <b>Registration form</b> with the agent’s name and agency at the top: <span class="ui">Four short steps. Fill in as much as you can — only the basics are required.</span></p>
+  <ol class="steps">
+    <li><b>Personal details</b> — <span class="ui">Your mobile number</span> (required; it becomes the Wedbook Matrimony log-in), name, gender, date of birth (required), marital status, nationality, religion, community (required), subcaste, mother tongue, height, weight, complexion, food habit, about yourself / expectations, and up to <b>4 photos</b>.</li>
+    <li><b>Professional details</b> — the education table, highest qualification, other education details, occupation type, occupation (professions grouped under their headings), other details, salary / income, other income, work country, work place.</li>
+    <li><b>Horoscope</b> — star, rasi, gothram, birth time; birth place, state and country.</li>
+    <li><b>Family &amp; contact</b> — parents, brothers and sisters, family details, property, native place and contact person (“shared with other families only after you approve them”).</li>
+  </ol>
+  <p><span class="ui">Submit registration</span> creates the family’s account (waiting for the agent’s approval) and the profile (hidden) in one go. There is no SMS code on the form — the agent knows the family. The thank-you page names the agent and lists the next steps: install Wedbook Matrimony, use <span class="ui">Forgot password?</span> with that number to set a password, publish the profile (pay the ₹150 or use a gift code), wait for the agent’s approval.</p>
+  <ul>
+    <li>A number that already has an account gets <span class="ui">This number is already registered</span> with log-in instructions.</li>
+    <li>An old (rotated) link shows <span class="ui">This link is no longer valid</span>.</li>
+    <li>At most 20 submissions an hour from one network. The form also works without JavaScript (all four steps on one page). There are no privacy switches on the form — everything is shown until the family or agent changes it.</li>
+  </ul>
+</section>
+
+<!-- ======================================================= 7 BEHIND THE SCENES -->
+<section class="chapter">
+  <header class="ch-head"><div class="ch-num">7</div><div class="t"><div class="ch-kicker">How it runs</div><h1>Behind the scenes, in plain words</h1></div></header>
+
+  <h2><span class="n">7.1</span>One server for everything</h2>
+  <p>Both apps and the website talk to one Wedbook server (hosted on Oracle Cloud). All traffic is encrypted (HTTPS). The apps contain no lists of their own — communities, professions, states and the privacy switches all come from the server, so a change by an admin reaches every phone without an app update.</p>
+
+  <h2><span class="n">7.2</span>SMS codes</h2>
+  <ul>
+    <li>Wedbook makes its own 6-digit code and sends it by SMS through <b>StartMessaging</b>, an Indian SMS service. The code is stored only in scrambled (one-way) form.</li>
+    <li>Codes are needed only at sign-up and to reset a forgotten password, in both apps.</li>
+    <li>Limits: a code is valid for 5 minutes and allows 5 tries; 30 seconds between codes; at most 5 codes per number per hour. After a correct code, the next step must be completed within 15 minutes.</li>
+    <li>Google’s store reviewers use one fixed test number that never receives an SMS.</li>
+    <li>Other providers (Firebase phone sign-in, Fast2SMS, MSG91) are built in and can be switched on by the server settings if ever needed.</li>
+  </ul>
+
+  <h2><span class="n">7.3</span>Payments</h2>
+  <ul>
+    <li>Payment gateways refuse matrimony businesses, so Wedbook takes payments <b>by UPI directly to the owner’s UPI ID</b>, and an admin checks each one against the bank / UPI app (5.5). Wedbook never sees a UPI PIN, card or bank details — only the amount and the UTR the payer types.</li>
+    <li>Each payment has a reference (WB plus a number) that appears in the UPI note, to help matching.</li>
+    <li>A Razorpay checkout is also built in but is not in use. The Play Store versions will use Google Play Billing in future; until then they show no payment (2.8).</li>
+  </ul>
+
+  <h2><span class="n">7.4</span>Photos and watermarks</h2>
+  <ul>
+    <li>Photos are stored on the Wedbook server and resized (longest side at most 1280 pixels); the server never crops them. They are shown only to signed-in users who may see the profile.</li>
+    <li>Agents see clean photos inside their app. Families see other families’ photos watermarked with <b>their own agent’s bureau name</b> (guests: “Wedbook”, and only the main photo).</li>
+    <li>Shared links, PDFs and photo cards use watermarked copies with the <b>sharing</b> bureau’s name. Photos a family switched off are never sent to anyone else.</li>
+  </ul>
+
+  <h2><span class="n">7.5</span>Notifications</h2>
+  <p>Each app has its own Notifications screen and bell, refreshed while the app is open. <b>Phone push notifications</b> (messages that appear even when the app is closed) are built into both apps through Google Firebase but are <b>switched off</b> until the owner adds the Firebase keys on the server — no app update is needed to switch them on. They would carry the same texts and follow the same privacy rules.</p>
+
+  <h2><span class="n">7.6</span>Backups</h2>
+  <p>Every night the database and the photos are copied to a backup folder; copies are kept for <b>14 days</b>. Deleted data therefore disappears from all backups within 14 days, as the privacy policy promises.</p>
+
+  <h2><span class="n">7.7</span>What always stays private</h2>
+  <ul>
+    <li>Passwords are stored only in scrambled (one-way) form. The apps never send e-mail, show no adverts, use no third-party analytics and never ask for the phone’s location.</li>
+    <li>On-request and switched-off details never leave the app, and are opened only with approval for 15 days (2.3, 2.4).</li>
+    <li>The profile ID and the uploading agent are never shown to other agents, other families, or in anything shared.</li>
+    <li>A family’s phone number is seen only by its own agent and admins; another agent in an interest sees the family’s name and profile, not their phone.</li>
+    <li>Every share and every contact approval is logged.</li>
+  </ul>
+
+  <h2><span class="n">7.8</span>Safety limits</h2>
+  <p>Log-in, sign-up and password attempts are rate-limited; the registration form accepts 20 submissions an hour per network, the deletion page 10 an hour, and a family may try 10 wrong gift codes an hour. Every input is checked on the server.</p>
+</section>
+
+<!-- ======================================================= 8 QUICK REFERENCE -->
+<section class="chapter">
+  <header class="ch-head"><div class="ch-num">8</div><div class="t"><div class="ch-kicker">At a glance</div><h1>Quick reference</h1></div></header>
+
+  <h2><span class="n">8.1</span>Who can see what about a profile</h2>
+  <table class="matrix">
+    <colgroup><col style="width:28mm"><col><col><col><col><col><col><col></colgroup>
+    <thead><tr>
+      <th>Information</th><th>The family itself</th><th>Its own agent</th><th>Other agents (approved)</th><th>Other families (full access)</th><th>Guests</th><th>Admins</th><th>Shares &amp; public link</th>
+    </tr></thead>
+    <tbody>
+      <tr><td class="k">Main photo, age, gender</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes†</td><td class="yes">Yes†</td><td class="yes">Yes</td><td class="yes">Yes†</td></tr>
+      <tr><td class="k">Name</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="cond">Yes, unless switched off*</td><td class="cond">Yes, unless switched off*</td><td class="no">No</td><td class="yes">Yes</td><td class="cond">Unless switched off</td></tr>
+      <tr><td class="k">Other public details (community, education, profession, income, horoscope …)</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="cond">Unless switched off*</td><td class="cond">Unless switched off*</td><td class="cond">Job, caste and package only</td><td class="yes">Yes</td><td class="cond">Unless switched off</td></tr>
+      <tr><td class="k">Other photos</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="cond">Unless switched off*</td><td class="cond">Unless switched off*†</td><td class="no">No</td><td class="yes">Yes</td><td class="cond">Unless switched off†</td></tr>
+      <tr><td class="k">Switched-off details</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="cond">After contact approval — 15 days</td><td class="cond">After interest accepted — 15 days</td><td class="no">No</td><td class="yes">Yes</td><td class="no">Never</td></tr>
+      <tr><td class="k">On-request details (phones, parents, native place, birth place, work place, siblings, family, property)</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="cond">After contact approval — 15 days</td><td class="cond">After interest accepted — 15 days</td><td class="no">No</td><td class="yes">Yes</td><td class="no">Never</td></tr>
+      <tr><td class="k">Profile ID (GN-KA1A-A001)</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="yes">Yes</td><td class="no">Never</td></tr>
+      <tr><td class="k">Which agent manages it</td><td class="yes">Yes (My agent)</td><td class="yes">—</td><td class="cond">Only when an interest links their clients</td><td class="no">Never</td><td class="no">Never</td><td class="yes">Yes</td><td class="no">Never (shows the sharing bureau)</td></tr>
+    </tbody>
+  </table>
+  <p class="small muted">* also revealed after the 15-day approval. † photos carry a watermark. Not-yet-approved agents see only their own clients’ profiles and profiles linked to them through an interest. Profiles on hold, engaged, married or hidden are not shown to other agents and families.</p>
+
+  <h2><span class="n">8.2</span>Fees and limits</h2>
+  <table>
+    <thead><tr><th style="width:62mm">Item</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Profile registration fee</td><td>₹150 per profile, one-time (UPI + admin check, cash via the agent, or a gift code)</td></tr>
+      <tr><td class="k">Communities for an agent</td><td>Up to 3 free; each further one ₹1000, one-time; admins add any free</td></tr>
+      <tr><td class="k">Approval of an agent</td><td>Automatic at 10 live clients, or by an admin; permanent</td></tr>
+      <tr><td class="k">Gift codes</td><td>10 free per agent, once; admins add 1–50 at a time; one code = one profile</td></tr>
+      <tr><td class="k">Access to hidden and on-request details</td><td>15 days from approval; reminder 3 days before the end (families)</td></tr>
+      <tr><td class="k">Profiles per family account</td><td>1</td></tr>
+      <tr><td class="k">Photos per profile</td><td>Up to 8 in the apps, up to 4 on the web form; stored at most 1280 px</td></tr>
+      <tr><td class="k">Passwords</td><td>6 to 100 characters</td></tr>
+      <tr><td class="k">SMS codes</td><td>6 digits · valid 5 minutes · 5 tries · 30 s between codes · 5 per hour per number</td></tr>
+      <tr><td class="k">UPI reference (UTR)</td><td>12 digits; each UTR accepted for one payment only</td></tr>
+      <tr><td class="k">Payment check</td><td>Usually within a few hours; a rejection gives a reason (3–200 characters)</td></tr>
+      <tr><td class="k">Refunds</td><td>Full refund until the profile is live; duplicates always refunded</td></tr>
+      <tr><td class="k">Reports</td><td>Reviewed promptly, aiming for 24 hours; details up to 500 characters</td></tr>
+      <tr><td class="k">Account deletion</td><td>Within 7 days of confirming; gone from backups within a further 14 days</td></tr>
+      <tr><td class="k">Backups</td><td>Nightly, kept 14 days</td></tr>
+      <tr><td class="k">Wrong gift codes</td><td>10 per family per hour</td></tr>
+      <tr><td class="k">Web form / deletion page</td><td>20 submissions / 10 requests per hour per network</td></tr>
+      <tr><td class="k">Form values</td><td>Weight 25–250 kg; brothers / sisters 0–20 each</td></tr>
+    </tbody>
+  </table>
+
+  <h2><span class="n">8.3</span>Glossary</h2>
+  <dl class="gl">
+    <div><dt>Agent code</dt><dd>An agent’s permanent code, e.g. KA1A (State + number + letter). See 2.2.</dd></div>
+    <div><dt>Approved agent</dt><dd>An agent with 10 live clients (or approved by an admin): sees all profiles of their communities and is listed for families. See 2.6.</dd></div>
+    <div><dt>Audience</dt><dd>The communities a profile is shown to: its own, selected ones, or all. See 2.1.</dd></div>
+    <div><dt>Client</dt><dd>A family (Wedbook Matrimony account) linked to an agent.</dd></div>
+    <div><dt>Community</dt><dd>The caste a profile belongs to; agents work with a set of communities.</dd></div>
+    <div><dt>Contact request</dt><dd>An agent’s request to see another agent’s client’s on-request details; approved for 15 days.</dd></div>
+    <div><dt>Full access</dt><dd>A family whose account is active and whose profile is paid: they can open profiles and send interests.</dd></div>
+    <div><dt>Gift code</dt><dd>A free code (WB-XXXXXX) from an agent that links, approves and publishes a family’s profile with no fee. See 2.7.</dd></div>
+    <div><dt>Guest</dt><dd>A family account without full access; sees only teaser cards.</dd></div>
+    <div><dt>Heading</dt><dd>A profession group (e.g. IT &amp; Software); only the profession under it is stored on a profile.</dd></div>
+    <div><dt>Hold</dt><dd>Putting a profile aside while talks are on; hidden from other agents until released. See 4.7.</dd></div>
+    <div><dt>Interest</dt><dd>A family’s “I’m interested” in another profile; accepted or declined by that profile’s agent.</dd></div>
+    <div><dt>Live</dt><dd>A profile that is paid, whose family is approved, and that is active — visible to others.</dd></div>
+    <div><dt>Live client</dt><dd>A client whose account is active and whose profile is paid and not hidden; 10 make an agent approved.</dd></div>
+    <div><dt>Masked</dt><dd>Without on-request details, switched-off details, ID or uploader — how every share looks.</dd></div>
+    <div><dt>Master lists</dt><dd>The lists of values (communities, professions, …) the admins keep. See 5.9.</dd></div>
+    <div><dt>On request</dt><dd>Contact, family, place and property details shown only after approval. See 2.3.</dd></div>
+    <div><dt>Profile ID</dt><dd>A profile’s permanent ID, e.g. GN-KA1A-A001; seen only by the family, its agent and admins.</dd></div>
+    <div><dt>Publish</dt><dd>Choosing an agent and paying (or a gift code) so a profile can go live.</dd></div>
+    <div><dt>Registration link</dt><dd>An agent’s personal web form for new families. See 6.4.</dd></div>
+    <div><dt>Switched off</dt><dd>A detail a family set to “Only after approval” in the privacy settings.</dd></div>
+    <div><dt>Transfer</dt><dd>A family moving from one agent to another, approved by the current agent.</dd></div>
+    <div><dt>UTR</dt><dd>The 12-digit UPI reference number of a payment, typed in for the admin to check.</dd></div>
+    <div><dt>Watermark</dt><dd>A bureau name (or “Wedbook”) printed over photos shown outside the agent’s own app.</dd></div>
+  </dl>
+
+  <div class="end">
+    <img src="../../app/assets/logo/logo_1024.png" alt=""><img src="../../customer_app/assets/logo/logo_1024.png" alt="">
+    <p style="margin-top:2mm">Wedbook — version 2.15 · Wedbook Agent 3.6.0 · Wedbook Matrimony 3.6.0 · 30 November 2026</p>
+  </div>
+</section>
+
+</body>
+</html>

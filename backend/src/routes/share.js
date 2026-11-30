@@ -49,7 +49,7 @@ export function shareSummary(profile) {
     profile.gothram ? `Gothram ${profile.gothram}` : null,
     profile.mother_tongue?.name,
     profile.education?.name,
-    profile.profession?.name,
+    profile.profession?.label ?? profile.profession?.name,
     workCountry && workCountry.toLowerCase() !== 'india' && !profile.is_nri ? `Works in ${workCountry}` : null,
     nriLabel(profile),
   ].filter(Boolean);

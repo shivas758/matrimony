@@ -746,7 +746,11 @@ login (SPEC §9.19 E–F). Both are ready on the server:
   pages Razorpay checks: `/about`, `/contact`, `/pricing`, `/terms`, `/privacy`, `/refunds`,
   `/shipping`. The business name, address, email and phone come from `SITE_BUSINESS_NAME`,
   `SITE_ADDRESS`, `SITE_EMAIL`, `SITE_PHONE` in `.env` (use exactly what you gave Razorpay in
-  KYC). Put the current APKs where the download buttons find them:
+  KYC). The Terms & Conditions (`/terms`, SPEC §9.25 D) also use the optional
+  `SITE_GRIEVANCE_OFFICER` (the Grievance Officer's name) and `SITE_COURT_CITY` (the city whose
+  courts handle disputes); fill the same details into the `BUSINESS` block of `docs/pdf/build.mjs`
+  and run `node docs/pdf/build.mjs terms` so the PDF matches. Restart the API after changing `.env`
+  (`docker compose up -d`). Put the current APKs where the download buttons find them:
 
 ```bash
 # from the PC (project folder)

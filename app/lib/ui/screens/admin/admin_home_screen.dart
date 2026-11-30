@@ -205,7 +205,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             _NavTile(
               icon: Icons.list_alt_rounded,
               title: S.masterTables,
-              subtitle: 'Communities, education, professions, complexions, NRI countries, star lists',
+              subtitle: 'Communities, education, profession headings and professions, complexions, NRI countries, star lists',
               onTap: () => _open(const AdminMastersScreen()),
             ),
             const SizedBox(height: 16),

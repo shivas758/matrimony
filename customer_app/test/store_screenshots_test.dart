@@ -74,6 +74,23 @@ final _communities = {
 
 Map<String, dynamic> _community(int id) => _ref(id, _communities[id]!);
 
+/// The profession headings (SPEC §9.25 B) — a few of the real ones.
+final _headings = {
+  1: 'IT & Software',
+  2: 'Medical & Healthcare',
+  3: 'Engineering & Core Sectors',
+  4: 'Finance, Banking & Accounting',
+};
+
+/// A profile's profession as the v2.15 server sends it: the heading and the
+/// "Heading › Profession" label.
+Map<String, dynamic> _profession(int id, String name, int heading) => {
+      'id': id,
+      'name': name,
+      'group': _ref(heading, _headings[heading]!),
+      'label': '${_headings[heading]} › $name',
+    };
+
 /// GET /masters as the v2.8+ server sends it (privacy list = backend/src/lib/privacy.js).
 Map<String, dynamic> _masters() => {
       'communities': [for (final e in _communities.entries) _ref(e.key, e.value)],
@@ -81,7 +98,16 @@ Map<String, dynamic> _masters() => {
         {'id': 11, 'community_id': 1, 'name': 'Pakanati'},
         {'id': 41, 'community_id': 4, 'name': 'Gangatkar'},
       ],
-      'professions': [_ref(1, 'Software Engineer'), _ref(2, 'Doctor')],
+      'profession_groups': [
+        for (final e in _headings.entries) {'id': e.key, 'name': e.value, 'active': true, 'sort_order': e.key},
+      ],
+      'professions': [
+        {'id': 1, 'name': 'Software Developer / Engineer', 'group_id': 1},
+        {'id': 2, 'name': 'Doctor / Physician', 'group_id': 2},
+        {'id': 3, 'name': 'Civil Engineer', 'group_id': 3},
+        {'id': 4, 'name': 'Chartered Accountant (CA)', 'group_id': 4},
+        {'id': 5, 'name': 'Data Scientist / Data Analyst', 'group_id': 1},
+      ],
       'educations': [_ref(1, 'B.Tech / B.E.'), _ref(2, 'M.Tech')],
       'marital_statuses': [_ref(1, 'Never married')],
       'countries': [_ref(1, 'India'), _ref(2, 'United States')],
@@ -130,6 +156,7 @@ class _Person {
     this.subcaste,
     required this.education,
     required this.profession,
+    required this.heading,
     required this.country,
     this.nri = false,
     required this.palette,
@@ -145,6 +172,9 @@ class _Person {
   final Map<String, dynamic>? subcaste;
   final String education;
   final String profession;
+
+  /// Key of [_headings].
+  final int heading;
   final String country;
   final bool nri;
 
@@ -165,7 +195,7 @@ class _Person {
         'community': _community(community),
         'subcaste': subcaste,
         'education': _ref(id * 10 + 1, education),
-        'profession': _ref(id * 10 + 2, profession),
+        'profession': _profession(id * 10 + 2, profession, heading),
         'occupation_type': _ref(1, 'Private job'),
         'work_country': _ref(nri ? 2 : 1, country),
         'is_nri': nri,
@@ -204,7 +234,8 @@ const _grooms = [
     community: 1,
     subcaste: {'id': 11, 'name': 'Pakanati'},
     education: 'B.Tech / B.E.',
-    profession: 'Software Engineer',
+    profession: 'Software Developer / Engineer',
+    heading: 1,
     country: 'India',
     palette: 0,
   ),
@@ -217,7 +248,8 @@ const _grooms = [
     heightCm: 175,
     community: 2,
     education: 'MBA',
-    profession: 'Business Analyst',
+    profession: 'Data Scientist / Data Analyst',
+    heading: 1,
     country: 'United States',
     nri: true,
     palette: 1,
@@ -233,6 +265,7 @@ const _grooms = [
     subcaste: {'id': 41, 'name': 'Gangatkar'},
     education: 'B.E. Civil',
     profession: 'Civil Engineer',
+    heading: 3,
     country: 'India',
     palette: 2,
   ),
@@ -246,7 +279,8 @@ const _grooms = [
     community: 3,
     subcaste: {'id': 31, 'name': 'Telaga'},
     education: 'MBBS, MD',
-    profession: 'Doctor',
+    profession: 'Doctor / Physician',
+    heading: 2,
     country: 'India',
     palette: 3,
   ),
@@ -259,7 +293,8 @@ const _grooms = [
     heightCm: 177,
     community: 6,
     education: 'CA',
-    profession: 'Chartered Accountant',
+    profession: 'Chartered Accountant (CA)',
+    heading: 4,
     country: 'United Arab Emirates',
     nri: true,
     palette: 4,
@@ -319,7 +354,7 @@ Map<String, dynamic> _ownJson() => {
       'education': _ref(2, 'M.Tech'),
       'education_details': 'M.Tech, NIT Warangal',
       'education_levels': [],
-      'profession': _ref(1, 'Software Engineer'),
+      'profession': _profession(1, 'Software Developer / Engineer', 1),
       'profession_details': 'Data engineer',
       'occupation_type': _ref(1, 'Private job'),
       'work_country': _ref(1, 'India'),
@@ -826,10 +861,12 @@ void main() {
     try {
       final me = Customer.fromJson(_meJson());
 
-      // 1 — sign in with the mobile number.
+      // 1 — log in with the mobile number and password (SPEC §9.24 C);
+      // Create account and Forgot password? below.
       await tester.pumpWidget(app(null, const LoginScreen()));
       await settle();
       await tester.enterText(find.byType(TextFormField).first, '9876543210');
+      await tester.enterText(find.byType(TextFormField).at(1), 'sravani26');
       FocusManager.instance.primaryFocus?.unfocus();
       await shoot('01_login.png');
 

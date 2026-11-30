@@ -117,6 +117,7 @@ export const PROFILE_SELECT = `
          sc.id AS subcaste_id, sc.name AS subcaste_name,
          e.id AS education_id, e.name AS education_name,
          pr.id AS profession_id, pr.name AS profession_name,
+         prg.id AS profession_group_id, prg.name AS profession_group_name,
          ot.id AS occupation_type_id, ot.name AS occupation_type_name,
          ms.id AS marital_status_id, ms.name AS marital_status_name,
          cx.id AS complexion_id, cx.name AS complexion_name,
@@ -145,6 +146,7 @@ export const PROFILE_SELECT = `
     LEFT JOIN subcastes sc ON sc.id = p.subcaste_id
     LEFT JOIN educations e ON e.id = p.education_id
     LEFT JOIN professions pr ON pr.id = p.profession_id
+    LEFT JOIN profession_groups prg ON prg.id = pr.group_id
     LEFT JOIN occupation_types ot ON ot.id = p.occupation_type_id
     LEFT JOIN marital_statuses ms ON ms.id = p.marital_status_id
     LEFT JOIN complexions cx ON cx.id = p.complexion_id
@@ -159,6 +161,24 @@ export const PROFILE_SELECT = `
     LEFT JOIN food_habits fh ON fh.id = p.food_habit_id`;
 
 const ref = (id, name) => (id ? { id, name } : null);
+
+/** "IT & Software › Software Developer / Engineer" — SPEC §9.25 B. */
+export const professionLabel = (name, groupName) => (name ? (groupName ? `${groupName} › ${name}` : name) : null);
+
+/**
+ * A profile's profession with its heading (SPEC §9.25 B): `name` stays the
+ * profession alone (older apps show it), `group` is the heading and `label`
+ * the "Heading › Profession" text every screen, share and PDF shows.
+ */
+export function professionRef(id, name, groupId, groupName) {
+  if (!id) return null;
+  return {
+    id,
+    name,
+    group: groupId ? { id: groupId, name: groupName } : null,
+    label: professionLabel(name, groupName),
+  };
+}
 
 /**
  * PROTECTED ("on request") fields — CLAUDE.md rules 3/4, SPEC §3.2 / §9.8.
@@ -275,7 +295,7 @@ export function profilePublic(
     education: ref(row.education_id, row.education_name),
     education_details: row.education_details,
     education_levels: Array.isArray(row.education_levels) ? row.education_levels : [],
-    profession: ref(row.profession_id, row.profession_name),
+    profession: professionRef(row.profession_id, row.profession_name, row.profession_group_id, row.profession_group_name),
     profession_details: row.profession_details,
     occupation_type: ref(row.occupation_type_id, row.occupation_type_name),
     // Public coarse location: the country of work (India for most) and the NRI country.

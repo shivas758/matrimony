@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import '../strings.dart';
 import '../theme.dart';
 
-/// The Wedbook Agent logo tile (SPEC §9.18 A): two interlocked gold rings
-/// holding the ♂ and ♀ signs over the gold wordmark "Wedbook / Agent", on a
-/// rounded royal-blue tile. Rendered by `tool/gen_logo.mjs` from
-/// `assets/logo/wedbook_agent_source.jpg` into this asset and every Android
-/// launcher / splash size.
+/// The Wedbook Agent logo tile (SPEC §9.25 A): two interlocked white rings
+/// holding the ♂ and ♀ signs over the white serif wordmark "Wedbook™", on a
+/// rounded royal-blue tile. Rendered by `tool/gen_logo.mjs` (with
+/// `tool/logo_engine.mjs`) from `assets/logo/wedbook_agent_source.jpg` into
+/// this asset and every Android launcher / splash size.
 class AppLogo extends StatelessWidget {
   const AppLogo({super.key, this.size = 72, this.shadow = true});
 
@@ -47,9 +47,11 @@ class AppLogo extends StatelessWidget {
   }
 }
 
-/// The gold rings alone (no tile, no wordmark) — for blue surfaces such as
-/// the login header and the splash, where a second tile would look boxed in.
-/// The artwork is wide: [width] sets its width, the height follows (5 : 3).
+/// The white rings alone (no tile, no wordmark) on transparency — for blue
+/// surfaces only, such as the login header and the splash, where a second
+/// tile would look boxed in. White on white would vanish: never put it on a
+/// light surface (use [AppLogo] there). The artwork is wide: [width] sets its
+/// width, the height follows (5 : 3).
 class AppLogoMark extends StatelessWidget {
   const AppLogoMark({super.key, this.width = 160});
 
@@ -71,8 +73,9 @@ class AppLogoMark extends StatelessWidget {
       );
 }
 
-/// "Wedbook" in the brand serif with a small "AGENT" line under it — the
-/// logo's own two lines, set in type so they stay sharp at any size.
+/// "Wedbook" in the brand serif with a small "AGENT" line under it, set in
+/// type so it stays sharp at any size — the app's name under the rings of
+/// [AppLogoMark]. (The logo artwork itself carries only "Wedbook™".)
 class AppWordmark extends StatelessWidget {
   const AppWordmark({super.key, this.onDark = false, this.size = 34, this.showTagline = true});
 

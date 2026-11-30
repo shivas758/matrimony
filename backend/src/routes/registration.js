@@ -220,8 +220,11 @@ function input(values, name, label, opts = {}) {
 function select(values, name, label, options, opts = {}) {
   const { required = false, placeholder = 'Select', half = false, hint = '' } = opts;
   const current = val(values, name);
+  const option = (o) =>
+    `<option value="${esc(o.value)}"${String(o.value) === current ? ' selected' : ''}>${esc(o.label)}</option>`;
+  // {group, options} entries render as an <optgroup>: its label cannot be picked.
   const rows = options
-    .map((o) => `<option value="${esc(o.value)}"${String(o.value) === current ? ' selected' : ''}>${esc(o.label)}</option>`)
+    .map((o) => (o.group ? `<optgroup label="${esc(o.group)}">${o.options.map(option).join('')}</optgroup>` : option(o)))
     .join('');
   return `<label class="f${half ? ' half' : ''}"><span>${esc(label)}${required ? ' <b>*</b>' : ''}</span>
   <select name="${name}"${required ? ' required' : ''}><option value="">${esc(placeholder)}</option>${rows}</select>${
@@ -238,6 +241,17 @@ function textarea(values, name, label, opts = {}) {
 }
 
 const master = (rows) => rows.map((r) => ({ value: r.id, label: r.name }));
+
+/** Professions under their headings (SPEC §9.25 B); ungrouped ones last. */
+function professionOptions(masters) {
+  const groups = (masters.profession_groups ?? []).map((g) => ({
+    group: g.name,
+    options: master(masters.professions.filter((p) => p.group_id === g.id)),
+  }));
+  const known = new Set((masters.profession_groups ?? []).map((g) => g.id));
+  const loose = master(masters.professions.filter((p) => !known.has(p.group_id)));
+  return [...groups.filter((g) => g.options.length), ...loose];
+}
 const range = (from, to, suffix = '') =>
   Array.from({ length: to - from + 1 }, (_, i) => ({ value: from + i, label: `${from + i}${suffix}` }));
 
@@ -310,7 +324,7 @@ function renderForm({ agent, masters, values = {}, error = null }) {
   ).join('');
 
   const card = (legend, inner) => `<fieldset class="card"><legend>${esc(legend)}</legend><div class="grid">${inner}</div></fieldset>`;
-  const onRequest = '<p class="onreq">Shared with other families only after you approve them.</p>';
+  const onRequest = '<p class="onreq">Shared with other families only after your agent accepts their interest.</p>';
 
   // The four steps of SPEC §9.18 F — the same four as in the apps.
   const steps = [
@@ -369,7 +383,7 @@ function renderForm({ agent, masters, values = {}, error = null }) {
         card(
           'Occupation',
           select(v, 'occupation_type_id', 'Occupation type', master(masters.occupation_types), { half: true }) +
-            select(v, 'profession_id', 'Occupation', master(masters.professions), { half: true }) +
+            select(v, 'profession_id', 'Occupation', professionOptions(masters), { half: true }) +
             textarea(v, 'profession_details', 'Other professional details', { rows: 2, maxlength: 500, placeholder: 'Employer, designation…' }) +
             input(v, 'income_text', 'Salary / income', { half: true, maxlength: 80, placeholder: 'e.g. 8 LPA' }) +
             input(v, 'other_income', 'Other income', { half: true, maxlength: 80 }) +
@@ -486,7 +500,7 @@ const tooManyPage = () =>
     agent: null,
     body: `<div class="notice"><div class="icon">!</div>
 <h1>Too many submissions from this network</h1>
-<p>Please try again in an hour, or ask your marriage bureau agent to register you from the Wedbook Agent app.</p></div>`,
+<p>Please try again in an hour, or register yourself in the Wedbook Matrimony app — your marriage bureau agent can help.</p></div>`,
   });
 
 const thanksPage = (agent, name, phone) =>

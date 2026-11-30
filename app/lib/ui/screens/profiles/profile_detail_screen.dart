@@ -639,7 +639,13 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                           mainAxisExtent: 80,
                         ),
                         children: [
-                          for (final f in facts) FactTile(icon: f.$1, label: f.$2, value: f.$3),
+                          for (final f in facts)
+                            FactTile(
+                              icon: f.$1,
+                              label: f.$2,
+                              value: f.$3,
+                              fallbackValue: f.$2 == S.profession ? p.profession?.name : null,
+                            ),
                         ],
                       ),
                     ],
@@ -730,7 +736,9 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
     final all = <(IconData, String, String)>[
       if (p.heightLabel != null) (Icons.straighten_rounded, S.height, p.heightLabel!),
       if (p.education != null) (Icons.school_rounded, S.education, p.education!.name),
-      if (p.profession != null) (Icons.work_outline_rounded, S.profession, p.profession!.name),
+      // "Heading › Profession" (SPEC §9.25 B) in two lines; the tile falls
+      // back to the profession alone when the label is longer than that.
+      if (p.profession != null) (Icons.work_outline_rounded, S.profession, p.profession!.label),
       if (p.religion != null) (Icons.temple_hindu_rounded, S.religion, p.religion!.name),
       if (p.motherTongue != null) (Icons.translate_rounded, S.motherTongue, p.motherTongue!.name),
       if (p.foodHabit != null) (Icons.restaurant_rounded, S.foodHabit, p.foodHabit!.name),

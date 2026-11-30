@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config.dart';
+import '../models/master_data.dart';
 import '../models/profile.dart';
 import '../services/api_client.dart';
 import '../services/profile_service.dart';
@@ -136,7 +137,10 @@ class ProfilesState extends ChangeNotifier {
   Future<void> deletePreset(String name) =>
       _writePresets(_presets.where((p) => p.name != name).toList());
 
-  Future<void> applyPreset(FilterPreset preset) => setFilters(preset.filters);
+  /// With [masters], ids that no longer exist (professions / headings
+  /// renamed away since the preset was saved) are dropped silently.
+  Future<void> applyPreset(FilterPreset preset, {MasterData? masters}) =>
+      setFilters(masters == null ? preset.filters : preset.filters.withKnownProfessions(masters));
 
   Future<void> _writePresets(List<FilterPreset> next) async {
     _presets = next;

@@ -3,10 +3,11 @@ import 'package:flutter/material.dart';
 import '../strings.dart';
 import '../theme.dart';
 
-/// The Wedbook Matrimony logo (SPEC §9.18 A): the rounded wine tile with the
-/// two interlocked gold rings and the gold wordmark "Wedbook / Matrimony" —
-/// or, below [compactBelow] px where the wordmark can no longer be read, the
-/// tile with the rings alone. Rendered by `tool/gen_logo.mjs` from
+/// The Wedbook Matrimony logo (SPEC §9.25 A): the rounded wine tile with the
+/// two interlocked WHITE rings holding ♂ and ♀ and the white serif wordmark
+/// "Wedbook™" (`logo.png`) — or, below [compactBelow] px where the wordmark
+/// can no longer be read, the tile with the rings alone (`logo_mark.png`,
+/// 256 px). Rendered by `tool/gen_logo.mjs` from
 /// `assets/logo/wedbook_matrimony_source.jpg` into these assets and every
 /// Android launcher / splash size.
 ///
@@ -67,8 +68,9 @@ class AppLogo extends StatelessWidget {
   }
 }
 
-/// "Wedbook" in the logo's serif, with "Matrimony" underneath — the wordmark
-/// next to the small logo in the app bar.
+/// "Wedbook" in a serif like the logo's, with "Matrimony" underneath — the
+/// text wordmark next to the small (rings-only) logo in the app bar. The
+/// logo tile itself carries "Wedbook™" alone.
 class AppWordmark extends StatelessWidget {
   const AppWordmark({super.key, this.onDark = false, this.size = 34, this.showTagline = true});
 

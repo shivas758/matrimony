@@ -13,7 +13,7 @@ export async function loadMasters({ includeInactive = false } = {}) {
     many(`SELECT id, name, active, sort_order FROM ${table} ${activeOnly} ORDER BY sort_order, name`);
 
   const [
-    communities, subcastes, professions, educations, marital_statuses,
+    communities, subcastes, professions, profession_groups, educations, marital_statuses,
     complexions, countries, religions, languages, food_habits, occupation_types,
     zodiac_signs, nakshatrams, states,
   ] = await Promise.all([
@@ -23,7 +23,16 @@ export async function loadMasters({ includeInactive = false } = {}) {
       `SELECT id, community_id, name, active, sort_order FROM subcastes ${activeOnly}
        ORDER BY community_id, sort_order, name`,
     ),
-    simple('professions'),
+    // Professions carry group_id — the heading they sit under (SPEC §9.25 B).
+    // A switched-off heading takes its professions out of the pickers too.
+    // Ordered heading by heading, so older apps' flat list reads in groups too.
+    many(
+      `SELECT pr.id, pr.group_id, pr.name, pr.active, pr.sort_order
+         FROM professions pr LEFT JOIN profession_groups g ON g.id = pr.group_id
+        ${includeInactive ? '' : 'WHERE pr.active = TRUE AND COALESCE(g.active, TRUE)'}
+        ORDER BY g.sort_order NULLS LAST, g.name, pr.sort_order, pr.name`,
+    ),
+    simple('profession_groups'),
     simple('educations'),
     simple('marital_statuses'),
     simple('complexions'),
@@ -41,7 +50,7 @@ export async function loadMasters({ includeInactive = false } = {}) {
   ]);
 
   return {
-    communities, subcastes, professions, educations, marital_statuses,
+    communities, subcastes, professions, profession_groups, educations, marital_statuses,
     complexions, countries, religions, languages, food_habits, occupation_types,
     zodiac_signs, nakshatrams, states,
     // The privacy toggles (SPEC §9.18 D) — code-defined, served here so the

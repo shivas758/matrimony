@@ -1,9 +1,9 @@
 /// All user-facing text in one place so Telugu/Hindi can be added later
 /// without touching screens (SPEC §5, v2 item).
 class S {
-  // ---- brand (SPEC §9.18 A): the app is "Wedbook Agent"; the wordmark reads
-  // "Wedbook" with "AGENT" under it, like the logo. The customers' app is
-  // "Wedbook Matrimony".
+  // ---- brand (SPEC §9.18 A / §9.25 A): the app is "Wedbook Agent"; the typeset
+  // wordmark reads "Wedbook" with "AGENT" under it (the logo artwork itself
+  // reads "Wedbook™"). The customers' app is "Wedbook Matrimony".
   static const brandName = 'Wedbook';
   static const appTagline = 'Agent';
   static const customerAppName = 'Wedbook Matrimony';
@@ -934,4 +934,25 @@ class S {
   static String askAdminBody(String phone) =>
       'The admin is told that +91 $phone needs a new password. They check it is you and send '
       'you a temporary password on WhatsApp or by phone.';
+
+  // ---- v3.6 professions under headings (SPEC §9.25 B)
+  /// The tickable heading row of the filter picker.
+  static String allOfHeading(String heading) => 'All of $heading';
+
+  /// A ticked heading's chip on the filter field.
+  static String headingAllChip(String heading) => '$heading (all)';
+  static const anyProfession = 'Any profession';
+  static const remove = 'Remove';
+
+  /// The section of professions without a (known) heading.
+  static const otherProfessions = 'Other professions';
+  static const professionHeadings = 'Profession headings';
+  static const professionHeading = 'Heading';
+  static const chooseHeading = 'Choose a heading';
+  static const headingSwitchedOff = 'Heading switched off — hidden from the app';
+  static const hiddenFromApp = 'Hidden from the app';
+  static const dragToReorder = 'Drag to reorder';
+  static const editRow = 'Edit';
+  static String addUnderHeading(String heading) => 'Add a profession under $heading';
+  static const noProfessionsUnderHeading = 'No professions under this heading yet';
 }

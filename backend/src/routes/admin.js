@@ -210,7 +210,8 @@ adminRouter.put(
 const SIMPLE_MASTERS = {
   communities: 'communities',
   subcastes: 'subcastes', // POST additionally needs community_id — handled below
-  professions: 'professions',
+  professions: 'professions', // POST additionally needs group_id (its heading) — handled below
+  profession_groups: 'profession_groups', // the headings (SPEC §9.25 B)
   educations: 'educations',
   marital_statuses: 'marital_statuses',
   complexions: 'complexions',
@@ -279,6 +280,24 @@ adminRouter.post(
       return res.status(201).json({ row });
     }
 
+    if (table === 'professions') {
+      // Every profession sits under a heading (SPEC §9.25 B).
+      const body = parse(
+        simpleMasterSchema.extend({ group_id: z.coerce.number().int().positive('Choose a heading') }),
+        req.body ?? {},
+      );
+      const group = await one('SELECT id FROM profession_groups WHERE id = $1', [body.group_id]);
+      if (!group) throw badRequest('invalid_reference', 'Unknown heading');
+      const row = await one(
+        `INSERT INTO professions (group_id, name, active, sort_order)
+         VALUES ($1, $2, COALESCE($3, TRUE),
+                 COALESCE($4, (SELECT COALESCE(max(sort_order), 0) + 1 FROM professions WHERE group_id = $1)))
+         RETURNING *`,
+        [body.group_id, body.name, body.active ?? null, body.sort_order ?? null],
+      ).catch(rethrowUnique(`'${body.name}' already exists in professions`));
+      return res.status(201).json({ row });
+    }
+
     if (table === 'states') {
       // A state's code starts agent codes (SPEC §9.18 B): two capital letters,
       // unique, and fixed once the state exists (PATCH ignores `code`).
@@ -325,8 +344,18 @@ adminRouter.patch(
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) throw notFound('row_not_found', 'Row not found');
 
-    const schema = table === 'zodiac_signs' ? zodiacSchema.partial() : simpleMasterSchema.partial();
+    const schema =
+      table === 'zodiac_signs'
+        ? zodiacSchema.partial()
+        : table === 'professions'
+          ? // A profession can move to another heading (SPEC §9.25 B).
+            simpleMasterSchema.extend({ group_id: z.coerce.number().int().positive() }).partial()
+          : simpleMasterSchema.partial();
     const body = parse(schema, req.body ?? {});
+    if (body.group_id !== undefined) {
+      const group = await one('SELECT id FROM profession_groups WHERE id = $1', [body.group_id]);
+      if (!group) throw badRequest('invalid_reference', 'Unknown heading');
+    }
     if (body.active !== undefined && !hasActive(table)) delete body.active;
 
     const keys = Object.keys(body);

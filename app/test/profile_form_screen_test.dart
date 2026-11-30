@@ -17,6 +17,7 @@ import 'package:matrimony_agents/ui/screens/profiles/profile_form_screen.dart';
 import 'package:matrimony_agents/ui/strings.dart';
 import 'package:matrimony_agents/ui/theme.dart';
 import 'package:matrimony_agents/ui/widgets/common.dart';
+import 'package:matrimony_agents/ui/widgets/grouped_picker.dart';
 import 'package:matrimony_agents/ui/widgets/searchable_lists.dart';
 import 'package:matrimony_agents/ui/widgets/step_header.dart';
 import 'package:provider/provider.dart';
@@ -49,7 +50,22 @@ const _privacyFields = [
   {'key': 'birth_time', 'label': 'Birth time', 'section': 'horoscope', 'hint': null},
 ];
 
-MasterData _masters({bool privacy = true}) => MasterData.fromJson({
+/// Professions under headings, as a v2.15 server serves them (SPEC §9.25 B).
+const _groupedProfessions = {
+  'profession_groups': [
+    {'id': 1, 'name': 'IT & Software', 'active': true, 'sort_order': 1},
+    {'id': 2, 'name': 'Medical & Healthcare', 'active': true, 'sort_order': 2},
+    {'id': 3, 'name': 'Finance, Banking & Accounting', 'active': true, 'sort_order': 3},
+  ],
+  'professions': [
+    {'id': 1, 'group_id': 1, 'name': 'Software Developer / Engineer'},
+    {'id': 2, 'group_id': 2, 'name': 'Doctor / Physician'},
+    {'id': 3, 'group_id': 2, 'name': 'Nurse'},
+    {'id': 4, 'group_id': 3, 'name': 'Chartered Accountant (CA)'},
+  ],
+};
+
+MasterData _masters({bool privacy = true, bool grouped = false}) => MasterData.fromJson({
       'communities': [
         {'id': 1, 'name': 'Reddy'},
         {'id': 2, 'name': 'Kamma'},
@@ -107,6 +123,7 @@ MasterData _masters({bool privacy = true}) => MasterData.fromJson({
       ],
       if (privacy) 'privacy_fields': _privacyFields,
       if (privacy) 'privacy_always_visible': ['Main photo', 'Age', 'Gender'],
+      if (grouped) ..._groupedProfessions,
     });
 
 class _FakeProfiles extends ProfileService {
@@ -191,82 +208,84 @@ Agent _agent({List<int> communities = const [1], bool admin = false, String? cod
     });
 
 /// A fully filled profile as its uploader gets it back (owner side).
-Profile _existing() => Profile.fromJson(const {
-      'id': 12,
-      'full_name': 'Sravani Venkata Lakshmi Reddy',
-      'gender': 'bride',
-      'status': 'active',
-      'dob': '1998-04-12',
-      'age': 27,
-      'height_cm': 160,
-      'weight_kg': 55,
-      'community': {'id': 1, 'name': 'Reddy'},
-      'subcaste': {'id': 1, 'name': 'Motati'},
-      'religion': {'id': 1, 'name': 'Hindu'},
-      'mother_tongue': {'id': 1, 'name': 'Telugu'},
-      'known_languages': [
-        {'id': 1, 'name': 'Telugu'},
-        {'id': 2, 'name': 'English'},
-      ],
-      'marital_status': {'id': 1, 'name': 'Never married'},
-      'complexion': {'id': 1, 'name': 'Fair'},
-      'food_habit': {'id': 1, 'name': 'Vegetarian'},
-      'nationality': {'id': 1, 'name': 'India'},
-      'education': {'id': 1, 'name': 'B.Tech / B.E.'},
-      'education_details': 'CSE, JNTU Hyderabad, 2018',
-      'education_levels': [
-        {
-          'level': 'graduation',
-          'details': 'B.Tech CSE, JNTU Hyderabad',
-          'country': {'id': 2, 'name': 'United States of America'},
-        },
-      ],
-      'profession': {'id': 1, 'name': 'Software Engineer'},
-      'profession_details': 'Senior engineer at TCS',
-      'occupation_type': {'id': 1, 'name': 'Private job'},
-      'income_text': '12 LPA',
-      'other_income': 'Rent',
-      'work_country': {'id': 2, 'name': 'United States of America'},
-      'work_place': 'Edison, New Jersey',
-      'is_nri': true,
-      'nri_country': {'id': 2, 'name': 'United States of America'},
-      'nri_place': 'New Jersey',
-      'zodiac': {'id': 1, 'english_name': 'Aries', 'indian_name': 'Mesha'},
-      'nakshatram': {'id': 1, 'name': 'Ashwini'},
-      'gothram': 'Bharadwaja',
-      'birth_time': '22:40',
-      'birth_place': 'Guntur',
-      'birth_state': 'Andhra Pradesh',
-      'birth_country': {'id': 1, 'name': 'India'},
-      'about': 'Soft spoken, family oriented.',
-      'father_name': 'Venkata Reddy',
-      'father_occupation': 'Farmer',
-      'father_phone': '9000000001',
-      'mother_name': 'Lakshmi',
-      'mother_phone': '9000000003',
-      'has_siblings': true,
-      'siblings_count': 2,
-      'elder_sisters': 1,
-      'younger_brothers': 1,
-      'siblings_details': 'Elder sister married, lives in Bengaluru',
-      'family_details': 'Agricultural family from Nalgonda',
-      'property_share': 'Equal share',
-      'city': 'Nalgonda',
-      'state': 'Telangana',
-      'contact_name': 'Ramesh',
-      'contact_phone': '9000000002',
-      'is_mine': true,
-      'can_edit': true,
-      'can_delete': true,
-      'contact_access': 'granted',
-      'profile_code': 'GN-KA1A-A012',
-      'masked_fields': [],
-      'hidden_fields': ['name'],
-      'audience_all': false,
-      'audience_communities': [
-        {'id': 2, 'name': 'Kamma'},
-      ],
-    });
+Profile _existing() => Profile.fromJson(_profileJson);
+
+const _profileJson = <String, dynamic>{
+  'id': 12,
+  'full_name': 'Sravani Venkata Lakshmi Reddy',
+  'gender': 'bride',
+  'status': 'active',
+  'dob': '1998-04-12',
+  'age': 27,
+  'height_cm': 160,
+  'weight_kg': 55,
+  'community': {'id': 1, 'name': 'Reddy'},
+  'subcaste': {'id': 1, 'name': 'Motati'},
+  'religion': {'id': 1, 'name': 'Hindu'},
+  'mother_tongue': {'id': 1, 'name': 'Telugu'},
+  'known_languages': [
+    {'id': 1, 'name': 'Telugu'},
+    {'id': 2, 'name': 'English'},
+  ],
+  'marital_status': {'id': 1, 'name': 'Never married'},
+  'complexion': {'id': 1, 'name': 'Fair'},
+  'food_habit': {'id': 1, 'name': 'Vegetarian'},
+  'nationality': {'id': 1, 'name': 'India'},
+  'education': {'id': 1, 'name': 'B.Tech / B.E.'},
+  'education_details': 'CSE, JNTU Hyderabad, 2018',
+  'education_levels': [
+    {
+      'level': 'graduation',
+      'details': 'B.Tech CSE, JNTU Hyderabad',
+      'country': {'id': 2, 'name': 'United States of America'},
+    },
+  ],
+  'profession': {'id': 1, 'name': 'Software Engineer'},
+  'profession_details': 'Senior engineer at TCS',
+  'occupation_type': {'id': 1, 'name': 'Private job'},
+  'income_text': '12 LPA',
+  'other_income': 'Rent',
+  'work_country': {'id': 2, 'name': 'United States of America'},
+  'work_place': 'Edison, New Jersey',
+  'is_nri': true,
+  'nri_country': {'id': 2, 'name': 'United States of America'},
+  'nri_place': 'New Jersey',
+  'zodiac': {'id': 1, 'english_name': 'Aries', 'indian_name': 'Mesha'},
+  'nakshatram': {'id': 1, 'name': 'Ashwini'},
+  'gothram': 'Bharadwaja',
+  'birth_time': '22:40',
+  'birth_place': 'Guntur',
+  'birth_state': 'Andhra Pradesh',
+  'birth_country': {'id': 1, 'name': 'India'},
+  'about': 'Soft spoken, family oriented.',
+  'father_name': 'Venkata Reddy',
+  'father_occupation': 'Farmer',
+  'father_phone': '9000000001',
+  'mother_name': 'Lakshmi',
+  'mother_phone': '9000000003',
+  'has_siblings': true,
+  'siblings_count': 2,
+  'elder_sisters': 1,
+  'younger_brothers': 1,
+  'siblings_details': 'Elder sister married, lives in Bengaluru',
+  'family_details': 'Agricultural family from Nalgonda',
+  'property_share': 'Equal share',
+  'city': 'Nalgonda',
+  'state': 'Telangana',
+  'contact_name': 'Ramesh',
+  'contact_phone': '9000000002',
+  'is_mine': true,
+  'can_edit': true,
+  'can_delete': true,
+  'contact_access': 'granted',
+  'profile_code': 'GN-KA1A-A012',
+  'masked_fields': [],
+  'hidden_fields': ['name'],
+  'audience_all': false,
+  'audience_communities': [
+    {'id': 2, 'name': 'Kamma'},
+  ],
+};
 
 // ---------------------------------------------------------------- harness
 
@@ -352,6 +371,8 @@ Finder _privacySwitch(String key) =>
 String _stepLine(int n) => 'STEP $n OF 4';
 
 void main() {
+  _professionGroupTests();
+
   group('Profile form — four steps (SPEC §9.18 F)', () {
     testWidgets('edit only (SPEC §9.24 A): "Edit profile", no bio-data import, every step open',
         (tester) async {
@@ -1050,6 +1071,126 @@ void main() {
     expect(copied, ['AP7C']);
     expect(find.text(S.agentCodeCopied), findsOneWidget);
     await tester.pumpAndSettle(const Duration(seconds: 3));
+  });
+}
+
+/// SPEC §9.25 B in the real screens: the form's grouped picker and the
+/// "Heading › Profession" label on the card and the detail screen.
+void _professionGroupTests() {
+  group('Professions under headings (SPEC §9.25 B)', () {
+    Profile groupedProfile({Object? profession}) {
+      final json = Map<String, dynamic>.of(_profileJson);
+      json['profession'] = profession ??
+          const {
+            'id': 4,
+            'name': 'Chartered Accountant (CA)',
+            'group': {'id': 3, 'name': 'Finance, Banking & Accounting'},
+            'label': 'Finance, Banking & Accounting › Chartered Accountant (CA)',
+          };
+      json['work_country'] = {'id': 1, 'name': 'India'};
+      json['is_nri'] = false;
+      json['nri_country'] = null;
+      return Profile.fromJson(json);
+    }
+
+    testWidgets('form: headings are section rows, search by heading, "Heading › Profession" saved',
+        (tester) async {
+      final h = await _openForm(tester, existing: groupedProfile(), masters: _masters(grouped: true));
+      await tester.tap(find.text('Professional\ndetails'));
+      await tester.pumpAndSettle();
+      const label = 'Finance, Banking & Accounting › Chartered Accountant (CA)';
+      expect(find.text(label), findsOneWidget, reason: 'the field reads Heading › Profession');
+
+      await _tap(tester, find.byType(GroupedSelectField));
+      expect(find.byType(GroupedPickerSheet), findsOneWidget);
+      // The heading rows are headers, not choices: tapping one keeps the sheet.
+      expect(find.byKey(const ValueKey('pick-group-1')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('pick-group-1')));
+      await tester.pumpAndSettle();
+      expect(find.byType(GroupedPickerSheet), findsOneWidget);
+
+      // "medical" matches the heading: all of its professions, nothing else.
+      await tester.enterText(
+        find.descendant(of: find.byType(GroupedPickerSheet), matching: find.byType(TextField)),
+        'medical',
+      );
+      await tester.pump();
+      expect(find.byKey(const ValueKey('pick-2')), findsOneWidget);
+      expect(find.byKey(const ValueKey('pick-3')), findsOneWidget);
+      expect(find.byKey(const ValueKey('pick-1')), findsNothing);
+      expect(find.byKey(const ValueKey('pick-group-3')), findsNothing);
+
+      await _tap(tester, find.byKey(const ValueKey('pick-3')));
+      expect(find.byType(GroupedPickerSheet), findsNothing);
+      expect(find.text('Medical & Healthcare › Nurse'), findsOneWidget);
+
+      await tester.tap(_button('Save'));
+      await tester.pumpAndSettle();
+      expect(h.profiles.updated!['profession_id'], 3);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('card and detail show the label; long labels never overflow', (tester) async {
+      final profiles = _FakeProfiles(_masters(grouped: true));
+      final h = _Harness(profiles, _FakeAuth(_agent(), profiles));
+      const label = 'Finance, Banking & Accounting › Chartered Accountant (CA)';
+
+      // An India-based profile: the card's place line shows the profession —
+      // the whole label where it fits on the one line …
+      Future<void> card(double width, Profile p) => tester.pumpWidget(_app(
+            h,
+            Scaffold(
+              body: Center(
+                child: SizedBox(width: width, height: width / 0.62, child: ProfileCard(profile: p, onTap: () {})),
+              ),
+            ),
+          ));
+      // (The test font draws every letter a full em wide: a very wide card.)
+      tester.view.physicalSize = const Size(1000, 1700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await card(900, groupedProfile());
+      expect(find.text(label), findsOneWidget);
+      // … else the profession alone (never "Finance, Banking & Acc…").
+      await card(150, groupedProfile());
+      expect(find.text(label), findsNothing);
+      expect(find.text('Chartered Accountant (CA)'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // An older server: {id, name} only — the name alone.
+      await tester.pumpWidget(_app(
+        h,
+        Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 150,
+              height: 242,
+              child: ProfileCard(
+                profile: groupedProfile(profession: const {'id': 9, 'name': 'Software Engineer'}),
+                onTap: () {},
+              ),
+            ),
+          ),
+        ),
+      ));
+      expect(find.text('Software Engineer'), findsOneWidget);
+
+      tester.view.physicalSize = const Size(320, 900);
+      profiles.detailProfile = groupedProfile();
+      await tester.pumpWidget(_app(h, const ProfileDetailScreen(profileId: 12)));
+      await tester.pumpAndSettle();
+      // The fact tile: too narrow for the label in two lines → the profession
+      // alone; the detail row below carries the whole label and the details.
+      expect(find.widgetWithText(FactTile, 'Chartered Accountant (CA)'), findsOneWidget);
+      expect(find.widgetWithText(FactTile, label), findsNothing);
+      await tester.dragUntilVisible(
+        find.text('$label — Senior engineer at TCS'),
+        find.byType(CustomScrollView),
+        const Offset(0, -200),
+      );
+      expect(find.widgetWithText(DetailRow, '$label — Senior engineer at TCS'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }
 

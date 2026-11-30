@@ -3,7 +3,8 @@
 /// customer_app/lib/ui/strings.dart"). Warm, simple words — no jargon.
 class S {
   // ---- brand (SPEC §9.18 A: the app is "Wedbook Matrimony"; its full name
-  // is AppConfig.appName, the wordmark reads "Wedbook" over "Matrimony")
+  // is AppConfig.appName, the text wordmark (AppWordmark) reads "Wedbook"
+  // over "Matrimony"; the logo tile itself says "Wedbook™", SPEC §9.25 A)
   static const brandShort = 'Wedbook';
   static const appTagline = 'Matrimony';
   static const appIntro = "Your agent's app for finding a match";
@@ -140,7 +141,7 @@ class S {
   static String changeAgentPending(String name) => 'Waiting for approval to move to $name';
   static const logout = 'Logout';
   static const logoutConfirm = 'You can log in again with your mobile number and password.';
-  static const version = 'v3.5.0';
+  static const version = 'v3.6.0';
   static const accountStatus = 'Account';
 
   // ---- customer statuses
@@ -610,7 +611,7 @@ class S {
   // ---- privacy settings (SPEC §9.18 D / E)
   static const privacyTitle = 'Privacy settings';
   static const privacyIntro =
-      'Choose what other families see before you approve them. Hidden details are shared only after you accept an interest or your agent approves a request.';
+      "Choose what other families see. Hidden details are shared only after your agent accepts a family's interest or approves another agent's request.";
   static const privacyHeadline = 'You decide what others see';
   static const privacyAlwaysShown = 'Always shown';
   static const privacyAlwaysShownNote = 'Every family sees these — they cannot be hidden.';
@@ -779,13 +780,13 @@ class S {
 
   // ---- "View as others see it" (v3.4.0 — SPEC §9.23 D)
   static const viewAsOthers = 'View as others see it';
-  static const viewAsOthersHint = 'Check what other families see before and after you accept their interest';
+  static const viewAsOthersHint = 'Check what other families see before and after an interest is accepted';
   static const previewTitle = 'As others see it';
   static const previewBanner = 'Preview — this is how other families see your profile';
   static const previewTabBefore = 'Before interest is accepted';
   static const previewTabAfter = 'After interest is accepted';
   static const previewBeforeNote =
-      'Family, contact and place details — and anything you switched off in Privacy settings — are shared only after you accept a family\'s interest.';
+      'Family, contact and place details — and anything you switched off in Privacy settings — are shared only after your agent accepts a family\'s interest.';
 
   // ---- searchable long lists (v3.4.0 — SPEC §9.23 E)
   static String searchIn(String what) => 'Search ${what.toLowerCase()}';
@@ -797,6 +798,16 @@ class S {
   // ---- Browse filters: long lists as picker fields (v3.5.0 — SPEC §9.24 B)
   static const anyValue = 'Any';
   static String removeValue(String name) => 'Remove $name';
+
+  // ---- professions under headings (v3.6.0 — SPEC §9.25 B)
+  /// The filter row that takes a whole heading.
+  static String allOf(String heading) => 'All of $heading';
+
+  /// A whole heading as a filter chip: "IT & Software (all)".
+  static String headingAll(String heading) => '$heading (all)';
+
+  /// Professions whose heading the app does not know (listed last).
+  static const otherProfessions = 'Other professions';
 
   // ---- account deletion (SPEC §9.20 F)
   static const deleteAccount = 'Delete my account';

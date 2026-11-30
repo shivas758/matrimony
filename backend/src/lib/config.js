@@ -68,6 +68,10 @@ export const config = {
     address: process.env.SITE_ADDRESS || '',
     email: process.env.SITE_EMAIL || '',
     phone: process.env.SITE_PHONE || '',
+    // Terms & Conditions (SPEC §9.25 D): the Grievance Officer's name and the
+    // city whose courts handle disputes. Unset = those clauses read generically.
+    grievanceOfficer: process.env.SITE_GRIEVANCE_OFFICER || '',
+    courtCity: process.env.SITE_COURT_CITY || '',
   },
 
   // ---- OTP (SPEC §9.1 / §9.19). 'mock' sends nothing and accepts OTP_MOCK_CODE;

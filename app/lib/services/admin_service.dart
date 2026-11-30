@@ -504,8 +504,11 @@ class AdminService {
         .toList();
   }
 
-  /// Master editor. [table] is one of communities/professions/educations/
-  /// marital_statuses/nakshatrams/zodiac_signs.
+  /// Master editor. [table] is one of communities/subcastes/educations/
+  /// profession_groups/professions/marital_statuses/… /nakshatrams/zodiac_signs.
+  /// A new profession needs `group_id` — its heading (SPEC §9.25 B; `400`
+  /// "Choose a heading" / "Unknown heading"); PATCH accepts `group_id` to move
+  /// one, and `sort_order` on any row (the headings are reordered with it).
   Future<void> addMaster(String table, Map<String, dynamic> body) =>
       _api.post('/admin/masters/$table', body: body);
 

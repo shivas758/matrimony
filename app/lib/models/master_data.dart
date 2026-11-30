@@ -16,6 +16,83 @@ class MasterItem {
   int get hashCode => id;
 }
 
+/// A profession heading (SPEC §9.25 B): "IT & Software", "Medical &
+/// Healthcare" … Headings only group professions — a profile always stores a
+/// profession, never a heading. Admin-editable; served in display order.
+class ProfessionGroup extends MasterItem {
+  const ProfessionGroup({required super.id, required super.name, this.active = true, this.sortOrder = 0});
+
+  final bool active;
+  final int sortOrder;
+
+  factory ProfessionGroup.fromJson(Map<String, dynamic> j) => ProfessionGroup(
+        id: (j['id'] as num).toInt(),
+        name: '${j['name'] ?? ''}',
+        active: j['active'] != false,
+        sortOrder: (j['sort_order'] as num?)?.toInt() ?? 0,
+      );
+}
+
+/// A row of the professions master: the profession and the heading it sits
+/// under ([groupId]; null only on an older server or a stray row).
+class Profession extends MasterItem {
+  const Profession({required super.id, required super.name, this.groupId, this.active = true});
+
+  final int? groupId;
+  final bool active;
+
+  factory Profession.fromJson(Map<String, dynamic> j) => Profession(
+        id: (j['id'] as num).toInt(),
+        name: '${j['name'] ?? ''}',
+        groupId: (j['group_id'] as num?)?.toInt(),
+        active: j['active'] != false,
+      );
+}
+
+/// A profile's profession as the API sends it (SPEC §9.25 B):
+/// `{id, name, group: {id, name} | null, label}`. [name] is the profession
+/// alone; [label] reads "IT & Software › Software Developer / Engineer".
+class ProfessionRef extends MasterItem {
+  const ProfessionRef({required super.id, required super.name, this.group, String? label})
+      : _label = label;
+
+  /// The heading; null from an older server or for an ungrouped profession.
+  final MasterItem? group;
+  final String? _label;
+
+  /// What every screen shows: the server's label, else "Heading › Profession"
+  /// when the heading is known, else the profession's name (older payloads).
+  String get label {
+    final l = _label?.trim();
+    if (l != null && l.isNotEmpty) return l;
+    final g = group?.name.trim();
+    return g == null || g.isEmpty ? name : '$g › $name';
+  }
+
+  /// Null when absent, masked (SPEC §9.18 D) or not an object.
+  static ProfessionRef? fromJsonOrNull(Object? j) {
+    if (j is! Map<String, dynamic> || j['id'] == null) return null;
+    final g = j['group'];
+    final label = j['label'];
+    return ProfessionRef(
+      id: (j['id'] as num).toInt(),
+      name: '${j['name'] ?? ''}',
+      group: g is Map<String, dynamic> && g['id'] != null ? MasterItem.fromJson(g) : null,
+      label: label is String ? label : null,
+    );
+  }
+}
+
+/// One heading with its professions, in display order — what the grouped
+/// pickers and the admin list are built from. [group] is null for the
+/// professions without a (known) heading, which always come last.
+class ProfessionSection {
+  const ProfessionSection(this.group, this.professions);
+
+  final ProfessionGroup? group;
+  final List<Profession> professions;
+}
+
 class ZodiacSign {
   const ZodiacSign({required this.id, required this.englishName, required this.indianName});
 
@@ -136,6 +213,7 @@ class MasterData {
     required this.communities,
     this.subcastes = const [],
     required this.professions,
+    this.professionGroups = const [],
     required this.educations,
     required this.maritalStatuses,
     this.complexions = const [],
@@ -153,7 +231,13 @@ class MasterData {
 
   final List<MasterItem> communities;
   final List<Subcaste> subcastes;
-  final List<MasterItem> professions;
+
+  /// Every profession with its heading's id (SPEC §9.25 B).
+  final List<Profession> professions;
+
+  /// The headings professions sit under, in display order. Empty on a server
+  /// older than v2.15 — the pickers then show the flat list.
+  final List<ProfessionGroup> professionGroups;
   final List<MasterItem> educations;
   final List<MasterItem> maritalStatuses;
 
@@ -198,7 +282,16 @@ class MasterData {
         subcastes: (j['subcastes'] as List? ?? [])
             .map((e) => Subcaste.fromJson(e as Map<String, dynamic>))
             .toList(),
-        professions: _items(j['professions']),
+        professions: (j['professions'] as List? ?? [])
+            .whereType<Map<String, dynamic>>()
+            .where((e) => e['id'] != null)
+            .map(Profession.fromJson)
+            .toList(),
+        professionGroups: (j['profession_groups'] as List? ?? [])
+            .whereType<Map<String, dynamic>>()
+            .where((e) => e['id'] != null)
+            .map(ProfessionGroup.fromJson)
+            .toList(),
         educations: _items(j['educations']),
         maritalStatuses: _items(j['marital_statuses']),
         complexions: _items(j['complexions']),
@@ -265,6 +358,60 @@ class MasterData {
     return [
       ...PrivacyField.sections.where(present.contains),
       ...present.where((s) => !PrivacyField.sections.contains(s)),
+    ];
+  }
+
+  // ------------------------------------------------ professions (SPEC §9.25 B)
+
+  /// The server groups professions under headings (v2.15+).
+  bool get hasProfessionGroups => professionGroups.isNotEmpty;
+
+  ProfessionGroup? professionGroupById(int? id) {
+    if (id == null) return null;
+    for (final g in professionGroups) {
+      if (g.id == id) return g;
+    }
+    return null;
+  }
+
+  Profession? professionById(int? id) {
+    if (id == null) return null;
+    for (final p in professions) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
+  /// "IT & Software › Software Developer / Engineer" — the profession under
+  /// its heading; just the name when it has none. Null when unknown.
+  String? professionLabel(int? id) {
+    final p = professionById(id);
+    if (p == null) return null;
+    final g = professionGroupById(p.groupId);
+    return g == null ? p.name : '${g.name} › ${p.name}';
+  }
+
+  /// The professions under their headings, headings in the served order and
+  /// professions in theirs. Professions without a known heading come last
+  /// in a section whose [ProfessionSection.group] is null. Headings without
+  /// professions are left out unless [includeEmpty] (the admin list).
+  List<ProfessionSection> professionSections({bool includeEmpty = false}) {
+    final byGroup = <int, List<Profession>>{};
+    final loose = <Profession>[];
+    final known = {for (final g in professionGroups) g.id};
+    for (final p in professions) {
+      final g = p.groupId;
+      if (g != null && known.contains(g)) {
+        (byGroup[g] ??= []).add(p);
+      } else {
+        loose.add(p);
+      }
+    }
+    return [
+      for (final g in professionGroups)
+        if (includeEmpty || (byGroup[g.id]?.isNotEmpty ?? false))
+          ProfessionSection(g, byGroup[g.id] ?? const []),
+      if (loose.isNotEmpty) ProfessionSection(null, loose),
     ];
   }
 

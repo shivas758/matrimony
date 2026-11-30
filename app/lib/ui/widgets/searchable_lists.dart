@@ -15,7 +15,8 @@ import '../theme.dart';
 /// - [showMultiPickerSheet] + [MultiPickerField] — multi choice: a sheet with
 ///   a search field, checkboxes and Done.
 ///
-/// "Long" = more than [kSearchThreshold] entries.
+/// "Long" = more than [kSearchThreshold] entries. Lists grouped under
+/// headings (the professions, SPEC §9.25 B) use grouped_picker.dart.
 
 /// Lists with more entries than this get a search box.
 const int kSearchThreshold = 8;
@@ -61,7 +62,7 @@ List<PickerOption> masterOptions(Iterable<MasterItem> items) =>
     [for (final i in items) PickerOption(i.id, i.name)];
 
 /// "Community *" → "Community": a field label without the required mark.
-String _plainLabel(String label) => label.replaceAll(RegExp(r'\s*\*\s*$'), '').trim();
+String plainFieldLabel(String label) => label.replaceAll(RegExp(r'\s*\*\s*$'), '').trim();
 
 // ======================================================================= chips
 
@@ -117,7 +118,7 @@ class _SearchableChipGroupState extends State<SearchableChipGroup> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (searchable) ...[
-          _SearchField(
+          PickerSearchField(
             controller: _search,
             hint: S.searchIn(widget.searchLabel),
             enabled: widget.enabled,
@@ -152,9 +153,11 @@ class _SearchableChipGroupState extends State<SearchableChipGroup> {
   }
 }
 
-/// The search box of the chip groups and picker sheets.
-class _SearchField extends StatelessWidget {
-  const _SearchField({
+/// The search box of the chip groups and picker sheets (also the grouped
+/// pickers of grouped_picker.dart).
+class PickerSearchField extends StatelessWidget {
+  const PickerSearchField({
+    super.key,
     required this.controller,
     required this.hint,
     required this.onChanged,
@@ -216,7 +219,7 @@ Future<PickResult?> showSinglePickerSheet(
       useSafeArea: true,
       showDragHandle: true,
       builder: (_) => PickerSheet(
-        title: _plainLabel(title),
+        title: plainFieldLabel(title),
         options: options,
         selected: {?selected},
         multi: false,
@@ -239,7 +242,7 @@ Future<Set<int>?> showMultiPickerSheet(
       useSafeArea: true,
       showDragHandle: true,
       builder: (_) => PickerSheet(
-        title: _plainLabel(title),
+        title: plainFieldLabel(title),
         options: options,
         selected: selected,
         multi: true,
@@ -378,7 +381,7 @@ class _PickerSheetState extends State<PickerSheet> {
         if (searchable)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-            child: _SearchField(
+            child: PickerSearchField(
               controller: _search,
               hint: S.searchIn(widget.title),
               onChanged: () => setState(() {}),

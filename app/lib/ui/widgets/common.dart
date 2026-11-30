@@ -308,13 +308,54 @@ class SurfaceCard extends StatelessWidget {
       );
 }
 
+/// [text] in at most [maxLines] lines — or, when it would not fit, the
+/// shorter [fallback] (ellipsized if need be). A profession's "IT & Software ›
+/// Software Developer / Engineer" falls back to the profession alone on a
+/// narrow card instead of ending as "IT & Software › So…" (SPEC §9.25 B).
+class FitText extends StatelessWidget {
+  const FitText(this.text, {super.key, this.fallback, this.maxLines = 1, this.style});
+
+  final String text;
+  final String? fallback;
+  final int maxLines;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget show(String t) => Text(t, maxLines: maxLines, overflow: TextOverflow.ellipsis, style: style);
+    final alt = fallback;
+    if (alt == null || alt.isEmpty || alt == text) return show(text);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final painter = TextPainter(
+          text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+          maxLines: maxLines,
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout(maxWidth: constraints.maxWidth);
+        final fits = !painter.didExceedMaxLines;
+        painter.dispose();
+        return show(fits ? text : alt);
+      },
+    );
+  }
+}
+
 /// Icon + label + value tile for the "at a glance" grid on the detail screen.
+/// A [fallbackValue] replaces a value too long for the tile's two lines.
 class FactTile extends StatelessWidget {
-  const FactTile({super.key, required this.icon, required this.label, required this.value});
+  const FactTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.fallbackValue,
+  });
 
   final IconData icon;
   final String label;
   final String value;
+  final String? fallbackValue;
 
   @override
   Widget build(BuildContext context) {
@@ -348,10 +389,10 @@ class FactTile extends StatelessWidget {
                   style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.outline),
                 ),
                 const SizedBox(height: 1),
-                Text(
+                FitText(
                   value,
+                  fallback: fallbackValue,
                   maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, height: 1.2),
                 ),
               ],

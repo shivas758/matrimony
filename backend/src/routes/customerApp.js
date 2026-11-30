@@ -28,6 +28,7 @@ import {
   customerVisibilityClause,
   photoPublic,
   photosByProfile,
+  professionRef,
   profilePublic,
   protectedFields,
 } from '../lib/profiles.js';
@@ -661,7 +662,9 @@ function guestRow(row, photos) {
     age: row.age,
     community: hidden.has('community') ? null : ref(row.community_id, row.community_name),
     subcaste: hidden.has('subcaste') ? null : ref(row.subcaste_id, row.subcaste_name),
-    profession: job ? ref(row.profession_id, row.profession_name) : null,
+    profession: job
+      ? professionRef(row.profession_id, row.profession_name, row.profession_group_id, row.profession_group_name)
+      : null,
     occupation_type: job ? ref(row.occupation_type_id, row.occupation_type_name) : null,
     income_text: hidden.has('income') ? null : row.income_text,
     primary_photo_url: first ? `${CUSTOMER_PHOTO_BASE}/${first.id}` : null,

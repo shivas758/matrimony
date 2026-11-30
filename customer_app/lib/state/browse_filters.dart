@@ -13,6 +13,7 @@ class BrowseFilters {
     this.subcasteIds = const {},
     this.educationIds = const {},
     this.professionIds = const {},
+    this.professionGroupIds = const {},
     this.occupationTypeIds = const {},
     this.workCountryIds = const {},
     this.maritalStatusIds = const {},
@@ -49,6 +50,11 @@ class BrowseFilters {
   final Set<int> subcasteIds;
   final Set<int> educationIds;
   final Set<int> professionIds;
+
+  /// Whole profession headings (SPEC §9.25 B): every profession under them.
+  /// Sent as `profession_group_id`; the server takes "any of" this and
+  /// [professionIds] together.
+  final Set<int> professionGroupIds;
 
   /// Occupation type (Private job, Business …) — any of (SPEC §9.7).
   final Set<int> occupationTypeIds;
@@ -87,7 +93,7 @@ class BrowseFilters {
     if (communityIds.isNotEmpty) n++;
     if (subcasteIds.isNotEmpty) n++;
     if (educationIds.isNotEmpty) n++;
-    if (professionIds.isNotEmpty) n++;
+    if (professionIds.isNotEmpty || professionGroupIds.isNotEmpty) n++;
     if (occupationTypeIds.isNotEmpty) n++;
     if (workCountryIds.isNotEmpty) n++;
     if (maritalStatusIds.isNotEmpty) n++;
@@ -111,6 +117,7 @@ class BrowseFilters {
     Set<int>? subcasteIds,
     Set<int>? educationIds,
     Set<int>? professionIds,
+    Set<int>? professionGroupIds,
     Set<int>? occupationTypeIds,
     Set<int>? workCountryIds,
     Set<int>? maritalStatusIds,
@@ -137,6 +144,7 @@ class BrowseFilters {
         subcasteIds: subcasteIds ?? this.subcasteIds,
         educationIds: educationIds ?? this.educationIds,
         professionIds: professionIds ?? this.professionIds,
+        professionGroupIds: professionGroupIds ?? this.professionGroupIds,
         occupationTypeIds: occupationTypeIds ?? this.occupationTypeIds,
         workCountryIds: workCountryIds ?? this.workCountryIds,
         maritalStatusIds: maritalStatusIds ?? this.maritalStatusIds,
@@ -163,6 +171,14 @@ class BrowseFilters {
         sort: sort == 'name' ? 'newest' : sort,
       );
 
+  /// Only the professions and headings that still exist ([professions] /
+  /// [groups] — the ids the masters list): a saved choice an admin has since
+  /// switched off or removed is dropped silently (SPEC §9.25 B).
+  BrowseFilters withKnownProfessions({required Set<int> professions, required Set<int> groups}) => copyWith(
+        professionIds: professionIds.where(professions.contains).toSet(),
+        professionGroupIds: professionGroupIds.where(groups.contains).toSet(),
+      );
+
   /// Query params for GET /customer/profiles. Id lists go as comma lists,
   /// which the server accepts alongside repeated params.
   Map<String, dynamic> toQuery({int page = 1, int limit = 20}) {
@@ -180,6 +196,7 @@ class BrowseFilters {
       if (csv(subcasteIds) != null) 'subcaste_id': csv(subcasteIds),
       if (csv(educationIds) != null) 'education_id': csv(educationIds),
       if (csv(professionIds) != null) 'profession_id': csv(professionIds),
+      if (csv(professionGroupIds) != null) 'profession_group_id': csv(professionGroupIds),
       if (csv(occupationTypeIds) != null) 'occupation_type_id': csv(occupationTypeIds),
       if (csv(workCountryIds) != null) 'work_country_id': csv(workCountryIds),
       if (csv(maritalStatusIds) != null) 'marital_status_id': csv(maritalStatusIds),

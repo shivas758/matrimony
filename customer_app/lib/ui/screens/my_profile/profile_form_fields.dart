@@ -8,8 +8,10 @@ part of 'profile_form_screen.dart';
 String _required(String label) => '$label *';
 
 /// A master choice. Up to eight entries: the plain dropdown; a longer list
-/// (community, education, profession, mother tongue, countries, star, rasi …)
-/// opens a picker sheet with a search box instead (SPEC §9.23 E).
+/// (community, education, mother tongue, countries, star, rasi …) opens a
+/// picker sheet with a search box instead (SPEC §9.23 E). The profession
+/// has its own picker under headings once the server sends them
+/// ([SearchablePickerField.grouped], SPEC §9.25 B).
 class _MasterDropdown extends StatelessWidget {
   const _MasterDropdown({
     required this.label,

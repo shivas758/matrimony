@@ -72,7 +72,7 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Royal-blue brand header with the gold rings and the wordmark.
+              // Royal-blue brand header with the white rings and the wordmark.
               Container(
                 padding: EdgeInsets.fromLTRB(24, topPad + 28, 24, 52),
                 decoration: const BoxDecoration(

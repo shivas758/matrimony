@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../state/auth_state.dart';
+import '../../../state/masters_state.dart';
 import '../../../state/profile_filters.dart';
 import '../../../state/profiles_state.dart';
 import '../../strings.dart';
@@ -114,7 +115,10 @@ class _ProfileListScreenState extends State<ProfileListScreen> {
             activeCount: activeCount,
             onOpenFilters: _openFilters,
             presets: state.presets,
-            onApplyPreset: (p) => context.read<ProfilesState>().applyPreset(p),
+            // A preset may hold professions renamed away since (SPEC §9.25 B).
+            onApplyPreset: (p) => context
+                .read<ProfilesState>()
+                .applyPreset(p, masters: context.read<MastersState>().data),
             onSavePreset: activeCount == 0 ? null : () => _promptSavePreset(context),
             onDeletePreset: (name) => context.read<ProfilesState>().deletePreset(name),
           ),

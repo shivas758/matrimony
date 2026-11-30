@@ -1548,5 +1548,135 @@ Firebase / Fast2SMS / MSG91 work the same way).
 - Same limits as every OTP: 5 codes per number per hour, 30 s between codes, 5 tries per code,
   5-minute codes, 15-minute verification tokens.
 
+### 9.25 New logos, professions under headings, "agents known to you", terms + guide PDFs (v2.15)
+
+Owner's requests of 2026-11-30 (photos in `new content/`). Where earlier sections say otherwise
+(§9.18 A logos, the flat `professions` master of §2) this wins. Apps: **Wedbook Agent 3.6.0+18**,
+**Wedbook Matrimony 3.6.0+13**. Migration 017.
+
+#### A. New logos
+
+- `new content/agents new.jpeg` (royal-blue tile) = **Wedbook Agent**, `new content/customer new.jpeg`
+  (wine tile) = **Wedbook Matrimony**. Both carry the same **white** artwork: two interlocked rings
+  holding ♂ and ♀ and the serif wordmark **"Wedbook™"** (no "Agent" / "Matrimony" line any more —
+  the app names themselves are unchanged). Copied over `app/assets/logo/wedbook_agent_source.jpg`
+  and `customer_app/assets/logo/wedbook_matrimony_source.jpg`.
+- One generator for both apps: `app/tool/logo_engine.mjs` (called by each app's
+  `tool/gen_logo.mjs`) finds the tile, fits a smooth model of its colour gradient, keys the white
+  artwork out and renders: `assets/logo/logo.png` / `logo_1024.png` (the tile, corner radius 0.2 of
+  the side), `logo_square_1024.png` (full bleed, for the Play icon; not bundled), `logo_mark.png`
+  (Agent: the rings alone on transparency, 720 × 432, for its blue headers; Matrimony: the rings
+  alone on the tile, 256 px, below 64 px), every `mipmap-*` launcher icon (legacy + adaptive
+  background / foreground / **monochrome** — Matrimony gains the themed-icon layer too) and the
+  splash `launch_logo.png`. The Matrimony mark is also the website's logo / favicon
+  (`backend/src/assets/site/logo.png`).
+- Play Store: `store/make_graphics.py` makes `icon-512.png` from `logo_square_1024.png` and the
+  feature graphics with the new tiles (title in the logo's white). The store screenshots are shot
+  again (`store_screenshots_test` → `store/<app>/raw/`, framed with `--frames`) so they show the
+  new logo and today's screens (Matrimony login = mobile + password; Agent has no Add profile), with
+  captions to match.
+- Palettes unchanged: the new tiles' colours (blue `#044296` centre → `#031B44` edge; wine
+  `#7B0D23` → `#34050A`) are the families the apps already use. Comments that describe "gold
+  rings" now say white.
+
+#### B. Professions under headings
+
+The owner's list (`new content/professions/`, eleven headings A–K) replaces the 15 flat
+professions. **Headings group professions; only a profession is ever stored on a profile.**
+
+Data (migration 017, same lists in `schema.sql`):
+- `profession_groups (id, name UNIQUE, active, sort_order)` — the headings, admin-editable.
+- `professions.group_id → profession_groups` — the heading a profession sits under.
+- Headings: IT & Software · Medical & Healthcare · Engineering & Core Sectors · Finance, Banking &
+  Accounting · Government, Defense & Law · Education & Research · Business, Sales & Marketing ·
+  Media, Arts & Entertainment · Aviation, Hospitality & Travel · Corporate, HR & Operations ·
+  Agriculture, Trades & Others · **Not Working / Others** (added: Homemaker, Student, Not working,
+  Other — owner's choice). English names only (the photos also give Telugu names; an admin can add
+  them by renaming a heading).
+- Where the photos are cut off between screenshots the usual professions were filled in (owner's
+  choice, admins can edit): Medical — Nurse, Physiotherapist, Lab Technician / Radiographer,
+  Ayurveda / Homeopathy Doctor, Veterinary Doctor, Psychologist / Counsellor; Finance — Accountant /
+  Auditor, Financial Analyst / Investment Banker, Insurance Advisor / Agent, Stock Broker / Trader,
+  Tax Consultant; Media — Musician / Singer / Dancer, Content Writer / Blogger, Fashion Designer,
+  YouTuber / Content Creator. Three catch-alls take the old generic values: Other Engineer
+  (Engineering), Other Government Employee (Government), Private Company Employee (Corporate).
+- Existing profiles move to the closest new profession (owner's choice): Software Engineer →
+  Software Developer / Engineer; Government Employee → Other Government Employee; Private Employee
+  → Private Company Employee; Business → Business Owner / Proprietor; Doctor → Doctor / Physician;
+  Teacher / Lecturer → School Teacher (Primary / High School); Engineer (Non-IT) → Other Engineer;
+  Lawyer → Lawyer / Advocate / Legal Advisor; Chartered Accountant → Chartered Accountant (CA);
+  Banker → Banker / Bank Officer / Clerk; Agriculture → Farmer / Agriculturist; Working Abroad →
+  Other; Homemaker / Not Working / Other keep their rows. Old values nobody uses are deleted; any
+  other value still on a profile (one an admin added) is kept under Not Working / Others.
+- The seeding and the move run **once** (only while `profession_groups` is empty), so re-running the
+  migrations on every deploy never undoes an admin's renames.
+
+API:
+- `GET /api/masters` adds `profession_groups: [{id, name, active, sort_order}]`; every
+  `professions` row adds `group_id`. The active-only lists leave out professions whose heading is
+  switched off. Older apps simply see a longer flat list.
+- Admin: `POST /api/admin/masters/profession_groups {name, active?, sort_order?}` and `PATCH …/:id`
+  like every simple master. `POST /api/admin/masters/professions {name, group_id, …}` — `group_id`
+  is required (`400` "Choose a heading" / "Unknown heading"); `PATCH …/professions/:id` accepts
+  `group_id` to move a profession to another heading. No deletes — switch off, as for every master.
+- A profile's `profession` is `{id, name, group: {id, name} | null, label}` where `label` =
+  **"Heading › Profession"** ("IT & Software › Software Developer / Engineer"); `name` stays the
+  profession alone (older apps show it). The share text, the share card image, the PDF and
+  `/p/:token` print the label. The heading is part of the profession detail: switching off
+  "Profession / occupation" (§9.18 D) hides both.
+- Filters (`GET /api/profiles`, `GET /api/customer/profiles`): new `profession_group_id` (list) =
+  every profession under those headings. Combined with `profession_id` as **any of** (ticking "IT &
+  Software" and "Doctor / Physician" finds both). Guarded by the profession privacy toggle like
+  `profession_id`.
+- The registration web form `/r/:token` lists professions in `<optgroup>`s (a heading is a label,
+  not a choice).
+
+Apps (both):
+- **Profile form** (Wedbook Matrimony register / edit, Wedbook Agent edit): the Occupation /
+  Profession picker sheet shows the professions under **heading rows that cannot be picked**
+  (section headers). Its search box matches the profession **or** the heading; results stay under
+  their heading (typing "medical" lists every Medical & Healthcare profession, typing "engineer"
+  lists the matches under each heading they belong to). The chosen value reads "Heading ›
+  Profession".
+- **Filters** (Wedbook Matrimony Browse → Filters, Wedbook Agent Profiles → Filters): the same
+  grouped picker, multi-choice, and here a heading **can** be ticked — "All of <heading>" — which
+  sends `profession_group_id`; single professions send `profession_id`. While a heading is ticked
+  its professions show as included. The field's chips read "IT & Software (all)" for a heading and
+  the profession's name otherwise. Saved filters holding ids that no longer exist are dropped.
+- **Display**: wherever a profession is shown (profile detail, cards, client lists, the
+  "view as others see it" preview, guest cards) it reads `profession.label` (falling back to
+  `name`); long labels wrap or ellipsize, never overflow.
+- **Admin** (Wedbook Agent → Admin → Masters): a **Profession headings** list (add, rename,
+  reorder, switch off) and the **Professions** list grouped by heading, with a required heading
+  picker when adding and editing (editing can move a profession).
+
+#### C. "agents known to you"
+
+The owner asked to replace "trusted agents" with **"agents known to you"** everywhere. Neither app
+contains the phrase (checked); it was on the website (home page lead and meta description) and in
+the Wedbook Matrimony Play listing (short + full description) and feature graphic. All now say
+"marriage bureau agents known to you" / "agents known to you". New texts must use the same
+wording.
+
+#### D. Terms & Conditions and the How-it-works guide (PDFs)
+
+- `Wedbook-Terms-and-Conditions.pdf` (project root; source `docs/pdf/terms.html`): the updated terms
+  for both apps and the website, covering everything the apps do today (accounts and OTP,
+  passwords, agents' communities and codes, approval at 10 live clients, gift codes, the ₹150 fee
+  and ₹1000 extra communities by UPI with admin verification, privacy toggles and on-request
+  details, interests and contact requests with 15-day access, masked shares, report / block,
+  suspension, account deletion, data protection). Business name, address, email, grievance officer
+  and the court city are **marked blanks** (owner's choice) — fill them in and regenerate.
+  The website `/terms` page carries the same terms.
+- `Wedbook-How-It-Works.pdf` (project root; source `docs/pdf/guide.html`): a plain-language guide to
+  every feature of both apps and the admin tools.
+- Both are rendered with headless Chrome: `node docs/pdf/build.mjs` (`terms` or `guide` for one). The
+  terms text lives once, in `backend/src/lib/terms.js`: the website's `/terms` fills it from `SITE_*`
+  (new, optional: `SITE_GRIEVANCE_OFFICER`, `SITE_COURT_CITY` — unset, those clauses read generically),
+  the PDF from the `BUSINESS` block at the top of `build.mjs` (unset = highlighted blank).
+- The website's pricing, refund, shipping and about pages now describe the configured payment method
+  (UPI + verification in production; the Razorpay wording only when `PAYMENT_PROVIDER=razorpay`) and
+  agents as approved at 10 live clients (§9.23 A) instead of by an admin.
+
 ## 8. Explicit v2 (do NOT build now)
 iOS build, Telugu/Hindi UI, horoscope matching/compatibility scores, in-app chat, AI import of old WhatsApp chat exports, OTP providers other than mock / msg91 / firebase (§9.19).

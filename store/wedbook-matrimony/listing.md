@@ -6,17 +6,18 @@ Package: `com.matrimonyagents.gandharva` (fixed forever — it kept its old name
 Wedbook Matrimony
 
 ## Short description (max 80)
-Find your life partner through trusted marriage bureau agents.
+Find your life partner through marriage bureau agents known to you.
 
 ## Full description (max 4000)
-Wedbook Matrimony connects families with trusted marriage bureau agents. Every profile is registered through an agent who knows the family, so you browse genuine profiles from the communities you care about — and personal contact details are shared only when both sides agree.
+Wedbook Matrimony connects families with marriage bureau agents known to you. Every profile is registered through an agent who knows the family, so you browse genuine profiles from the communities you care about — and personal contact details are shared only when both sides agree.
 
 HOW IT WORKS
-• Sign in with your mobile number and a one-time code (OTP). No password to remember.
+• Create your account with your mobile number (verified once with a one-time code) and a password. Log in with your mobile number and password; forgot it? Reset it with a code sent to your phone.
 • Look around as a guest: photo, age, job, community and package.
-• Choose your marriage bureau agent and register one profile, in four simple steps: personal, professional, horoscope, family & contact.
-• Your agent checks and approves your profile, and it goes live.
+• Fill in one profile in four simple steps — personal, professional, horoscope, family & contact — and see how others will see it.
+• Choose a marriage bureau agent known to you and publish. Your agent checks and approves your profile, and it goes live (a gift code from your agent makes it live at once).
 • Open full profiles, send interests to the families you like, and follow every reply.
+• Professions are grouped under clear headings (IT & Software, Medical & Healthcare, Government, Business and more), and you can filter by a whole heading or a single profession.
 
 PRIVACY FIRST
 • Only the main photo (watermarked), age and gender are always shown.
@@ -24,6 +25,7 @@ PRIVACY FIRST
 • Phone numbers, parents' and family details and native place are shared only after the other family's agent accepts your interest — and only for 15 days.
 • Choose which communities your profile is shown to: your own, a few selected ones, or all.
 • Who manages a profile is never shown to other families.
+• Report or block any profile — blocked families stop seeing each other.
 
 MADE FOR TELUGU AND KANNADA FAMILIES
 Communities, sub-castes, gothram, star (nakshatram) and raasi, with a horoscope section built in.
@@ -47,7 +49,10 @@ Questions? Your agent's name and number are in the app, or visit https://matrimo
 - Account deletion: https://matrimony-backend.duckdns.org/delete-account/matrimony
 
 ## Release notes (first release)
-First release of Wedbook Matrimony on Google Play: sign in with OTP, browse profiles from your community, register your profile with your agent, privacy settings and interests.
+First release of Wedbook Matrimony on Google Play: mobile + password login with OTP sign-up and reset, browse profiles from your community, register your profile with your agent, privacy settings and interests.
+
+## Release notes (3.6.0)
+New Wedbook logo. Professions are now grouped under headings — pick yours from a tidy list, and filter by a whole heading or a single profession.
 
 ## Graphics (in this folder)
 - App icon: `icon-512.png` (512×512)

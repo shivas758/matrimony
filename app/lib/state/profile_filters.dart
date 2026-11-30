@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import '../models/master_data.dart';
+
 /// Filter state for the profile list (SPEC §5 screen 3).
 /// Serialises to query params for GET /api/profiles and to JSON for
 /// locally-saved presets.
@@ -14,6 +16,7 @@ class ProfileFilters {
     this.subcasteIds = const {},
     this.educationIds = const {},
     this.professionIds = const {},
+    this.professionGroupIds = const {},
     this.occupationTypeIds = const {},
     this.workCountryIds = const {},
     this.maritalStatusIds = const {},
@@ -50,6 +53,10 @@ class ProfileFilters {
   final Set<int> subcasteIds;
   final Set<int> educationIds;
   final Set<int> professionIds;
+
+  /// Whole profession headings (SPEC §9.25 B): every profession under them.
+  /// Combined with [professionIds] as any of.
+  final Set<int> professionGroupIds;
 
   /// Occupation type (Private job, Business …) — any of (SPEC §9.7).
   final Set<int> occupationTypeIds;
@@ -91,7 +98,7 @@ class ProfileFilters {
     if (communityIds.isNotEmpty) n++;
     if (subcasteIds.isNotEmpty) n++;
     if (educationIds.isNotEmpty) n++;
-    if (professionIds.isNotEmpty) n++;
+    if (professionIds.isNotEmpty || professionGroupIds.isNotEmpty) n++;
     if (occupationTypeIds.isNotEmpty) n++;
     if (workCountryIds.isNotEmpty) n++;
     if (maritalStatusIds.isNotEmpty) n++;
@@ -120,6 +127,7 @@ class ProfileFilters {
     Set<int>? subcasteIds,
     Set<int>? educationIds,
     Set<int>? professionIds,
+    Set<int>? professionGroupIds,
     Set<int>? occupationTypeIds,
     Set<int>? workCountryIds,
     Set<int>? maritalStatusIds,
@@ -151,6 +159,7 @@ class ProfileFilters {
         subcasteIds: subcasteIds ?? this.subcasteIds,
         educationIds: educationIds ?? this.educationIds,
         professionIds: professionIds ?? this.professionIds,
+        professionGroupIds: professionGroupIds ?? this.professionGroupIds,
         occupationTypeIds: occupationTypeIds ?? this.occupationTypeIds,
         workCountryIds: workCountryIds ?? this.workCountryIds,
         maritalStatusIds: maritalStatusIds ?? this.maritalStatusIds,
@@ -173,6 +182,22 @@ class ProfileFilters {
   /// Everything except the free-text search — "Clear all" in the filter sheet.
   ProfileFilters clearedFilters() => ProfileFilters(query: query, sort: sort);
 
+  /// Drops profession and heading ids that are not in [masters] any more —
+  /// a saved preset may hold the professions of before v2.15 (SPEC §9.25 B).
+  /// Unchanged while the professions have not loaded.
+  ProfileFilters withKnownProfessions(MasterData masters) {
+    if (masters.professions.isEmpty) return this;
+    final professions = {for (final p in masters.professions) p.id};
+    final groups = {for (final g in masters.professionGroups) g.id};
+    final keptProfessions = professionIds.where(professions.contains).toSet();
+    final keptGroups = professionGroupIds.where(groups.contains).toSet();
+    if (keptProfessions.length == professionIds.length &&
+        keptGroups.length == professionGroupIds.length) {
+      return this;
+    }
+    return copyWith(professionIds: keptProfessions, professionGroupIds: keptGroups);
+  }
+
   Map<String, dynamic> toQuery({int page = 1, int limit = 20}) {
     String? csv(Set<int> ids) => ids.isEmpty ? null : ids.join(',');
     return {
@@ -188,6 +213,7 @@ class ProfileFilters {
       if (csv(subcasteIds) != null) 'subcaste_id': csv(subcasteIds),
       if (csv(educationIds) != null) 'education_id': csv(educationIds),
       if (csv(professionIds) != null) 'profession_id': csv(professionIds),
+      if (csv(professionGroupIds) != null) 'profession_group_id': csv(professionGroupIds),
       if (csv(occupationTypeIds) != null) 'occupation_type_id': csv(occupationTypeIds),
       if (csv(workCountryIds) != null) 'work_country_id': csv(workCountryIds),
       if (csv(maritalStatusIds) != null) 'marital_status_id': csv(maritalStatusIds),
@@ -217,6 +243,7 @@ class ProfileFilters {
         'subcaste_ids': subcasteIds.toList(),
         'education_ids': educationIds.toList(),
         'profession_ids': professionIds.toList(),
+        'profession_group_ids': professionGroupIds.toList(),
         'occupation_type_ids': occupationTypeIds.toList(),
         'work_country_ids': workCountryIds.toList(),
         'marital_status_ids': maritalStatusIds.toList(),
@@ -247,6 +274,7 @@ class ProfileFilters {
         subcasteIds: _ids(j['subcaste_ids']),
         educationIds: _ids(j['education_ids']),
         professionIds: _ids(j['profession_ids']),
+        professionGroupIds: _ids(j['profession_group_ids']),
         occupationTypeIds: _ids(j['occupation_type_ids']),
         workCountryIds: _ids(j['work_country_ids']),
         maritalStatusIds: _ids(j['marital_status_ids']),

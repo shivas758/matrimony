@@ -191,7 +191,7 @@ class _Splash extends StatelessWidget {
   Widget build(BuildContext context) {
     // The same picture as the native launch screen (cream, the logo tile in
     // the middle at 128 dp), so nothing jumps when Flutter takes over; the
-    // tile already carries "Wedbook Matrimony".
+    // tile already carries the "Wedbook™" wordmark.
     return const Scaffold(
       backgroundColor: AppColors.cream,
       body: SizedBox.expand(

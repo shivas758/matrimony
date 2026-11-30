@@ -5,6 +5,7 @@ import { asyncHandler, notFound } from '../lib/errors.js';
 import { escapeXml, watermarkedBuffer } from '../lib/photos.js';
 import { ROW_GROUPS, formatDob, publicRows } from '../lib/card.js';
 import { hiddenSet, mask } from '../lib/privacy.js';
+import { professionLabel } from '../lib/profiles.js';
 
 // Mounted at /p — PUBLIC, no auth. Masked view only (CLAUDE.md rule 6).
 export const publicRouter = Router();
@@ -40,7 +41,7 @@ async function loadShared(token) {
             c.name AS community_name,
             sc.name AS subcaste_name,
             e.name AS education_name,
-            pr.name AS profession_name,
+            pr.name AS profession_name, prg.name AS profession_group_name,
             ot.name AS occupation_type_name,
             ms.name AS marital_status_name,
             cx.name AS complexion_name,
@@ -71,6 +72,7 @@ async function loadShared(token) {
        LEFT JOIN subcastes sc ON sc.id = p.subcaste_id
        LEFT JOIN educations e ON e.id = p.education_id
        LEFT JOIN professions pr ON pr.id = p.profession_id
+       LEFT JOIN profession_groups prg ON prg.id = pr.group_id
        LEFT JOIN occupation_types ot ON ot.id = p.occupation_type_id
        LEFT JOIN marital_statuses ms ON ms.id = p.marital_status_id
        LEFT JOIN complexions cx ON cx.id = p.complexion_id
@@ -123,7 +125,9 @@ publicRouter.get(
       education: p.education_name ? { name: p.education_name } : null,
       education_details: p.education_details,
       education_levels: Array.isArray(p.education_levels) ? p.education_levels : [],
-      profession: p.profession_name ? { name: p.profession_name } : null,
+      profession: p.profession_name
+        ? { name: p.profession_name, label: professionLabel(p.profession_name, p.profession_group_name) }
+        : null,
       profession_details: p.profession_details,
       occupation_type: p.occupation_type_name ? { name: p.occupation_type_name } : null,
       work_country: p.work_country_name ? { name: p.work_country_name } : null,
