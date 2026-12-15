@@ -1,6 +1,6 @@
 // Films index.html frame by frame in headless Chrome and adds the sound.
 //
-//   node render.mjs matrimony en                 → <repo>/Wedbook-Matrimony-Explainer-English.mp4
+//   node render.mjs matrimony en                 → <repo>/videos/Wedbook-Matrimony/Wedbook-Matrimony-Explainer-English.mp4
 //   node render.mjs matrimony en --stills 3,8.5  → build/stills/*.jpg (a quick look)
 //   node render.mjs matrimony en --sound         → the last picture with a new sound track
 //
@@ -140,8 +140,10 @@ if (args.includes('--stills')) {
     fs.writeFileSync(path.join(dir, 'parts.txt'), parts.map((p) => `file '${p.replace(/\\/g, '/')}'`).join('\n'));
     ff(['-f', 'concat', '-safe', '0', '-i', path.join(dir, 'parts.txt'), '-c', 'copy', silent]);
   }
-  const language = { en: 'English', te: 'Telugu', kn: 'Kannada', hi: 'Hindi' }[lang] ?? lang;
-  const out = path.join(repo, `Wedbook-${app[0].toUpperCase()}${app.slice(1)}-Explainer-${language}.mp4`);
+  const language = { en: 'English', te: 'Telugu', kn: 'Kannada', hi: 'Hindi', ml: 'Malayalam', ta: 'Tamil', mr: 'Marathi' }[lang] ?? lang;
+  const name = `Wedbook-${app[0].toUpperCase()}${app.slice(1)}`;
+  const out = path.join(repo, 'videos', name, `${name}-Explainer-${language}.mp4`);
+  fs.mkdirSync(path.dirname(out), { recursive: true });
   const wav = path.join(dir, 'sound.wav');
   mix({ here, app, lang, info, out: wav });
   ff(['-i', silent, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-shortest', out]);

@@ -1,11 +1,11 @@
 # Explainer videos
 
-One explainer per app (75–95 s, 1920×1080, 60 fps), in the style of an app
+One explainer per app and language (75–95 s, 1920×1080, 60 fps), in the style of an app
 walkthrough: floating phone, big pointer, cards lifting out of the screen,
 two-tone headlines, voice-over. Everything on the phone is the **real app**.
 
-Finished files land in the project root as
-`Wedbook-<Matrimony|Agent>-Explainer-<Language>.mp4` (not in git).
+Finished files land in `videos/Wedbook-Matrimony/` and `videos/Wedbook-Agent/` as
+`Wedbook-<Matrimony|Agent>-Explainer-<Language>.mp4` (not in git: about 45 MB each).
 
 ## Make them again
 
@@ -37,15 +37,17 @@ node render.mjs agent en --stills 12,48.5     # quick look at single moments →
 
 ## Languages
 
-English (`vo_*_en.mp3`), Telugu, Kannada and Hindi. The Telugu, Kannada and Hindi
-scripts are in `scripts/<lang>.json`: the voice, one line per scene, and `cues` —
+English, Telugu (`te`), Kannada (`kn`), Hindi (`hi`), Malayalam (`ml`), Tamil (`ta`) and
+Marathi (`mr`). All but the English scripts are in `scripts/<lang>.json`: the voice, one line per scene, and `cues` —
 which word of that language stands for each English word the scenes wait for
 (`"word"`, `"word#1"` = its second use, `"word+0.2"` = 0.2 s later). The text on
 screen stays English, like the app.
 
 To change a script or add a language:
 
-1. Edit `scripts/<lang>.json`. Write numbers as words (మూడు, not 3).
+1. Edit `scripts/<lang>.json`. Write numbers as words (మూడు, not 3), and *Wedbook* in
+   Latin letters where the script would change its sound (Tamil, Marathi). A new
+   language also needs its name in `render.mjs`.
 2. Generate each app's lines in one go (ElevenLabs `eleven_v4`, `[pause]` after
    every line but the last) → `assets/audio/vo_<app>_<lang>.mp3`.
 3. **Check what was really said:** upload the mp3 as a new file and transcribe

@@ -1700,6 +1700,9 @@ migration.
   the server setting.
 - The explainer videos (`store/explainer/`) no longer mention prices; they say the apps are free to
   download on Google Play, and that a profile with an agent's gift code goes live at once.
+- The videos exist in seven languages: English, Telugu, Kannada, Hindi, Malayalam, Tamil and Marathi
+  (voice only; the text on screen stays English). Finished files: `videos/Wedbook-Matrimony/` and
+  `videos/Wedbook-Agent/` (not in git).
 
 ## 8. Explicit v2 (do NOT build now)
 iOS build, Telugu/Hindi UI, horoscope matching/compatibility scores, in-app chat, AI import of old WhatsApp chat exports, OTP providers other than mock / msg91 / firebase (§9.19).
