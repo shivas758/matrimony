@@ -6,8 +6,8 @@
 //   node docs/pdf/build.mjs            (both)
 //   node docs/pdf/build.mjs terms      (only one: terms | guide)
 //
-// Business details the owner has not given yet print as highlighted blanks —
-// fill BUSINESS below (and SITE_* in the server's .env) and run it again.
+// The business details are in BUSINESS below; keep them the same as SITE_* in the
+// server's .env (the website's pages). A missing one prints as a highlighted blank.
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
@@ -20,12 +20,12 @@ const root = path.resolve(here, '..', '..');
 
 // null = not given yet → a highlighted blank in the PDF.
 const BUSINESS = {
-  name: null, // legal / trade name that runs Wedbook
-  address: null, // registered address
-  email: null, // contact email
-  phone: '+91 9036384100', // the contact phone in the Play Store listings
-  grievanceOfficer: null, // name of the Grievance Officer
-  courtCity: null, // city whose courts handle disputes
+  name: '4 AM SOLUTIONS', // legal / trade name that runs Wedbook
+  address: '1st floor, Sree Yerri Thatha Krupa, MV Nagar, 6th cross right side, Kappagal Road, Ballari - 583101, Karnataka', // registered address
+  email: 'wedbookmatrimony@gmail.com', // contact email
+  phone: '+91 8904301144', // contact phone
+  grievanceOfficer: 'H Rajasekhara Reddy', // name of the Grievance Officer
+  courtCity: 'Ballari', // city whose courts handle disputes
 };
 const FEES = { fee: 150, communityFee: 1000, freeCommunities: 3, approvalClients: 10, giftCodes: 10, accessDays: 3 };
 const SITE = 'https://matrimony-backend.duckdns.org';

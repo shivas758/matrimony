@@ -262,7 +262,7 @@ siteRouter.get('/terms', send('/terms', 'Terms & Conditions', () => {
 
 // ---- privacy policies, one per app (SPEC §9.21) ------------------------------------
 
-const POLICY_DATE = '30 November 2026';
+const POLICY_DATE = '15 December 2026';
 
 const POLICY = {
   matrimony: {
@@ -333,6 +333,7 @@ const POLICY = {
 function privacyPolicy(key) {
   const p = POLICY[key];
   const name = esc(biz());
+  const officer = config.site.grievanceOfficer;
   return `
 <h1>${p.app} — Privacy Policy</h1>
 <p class="updated">Effective: ${POLICY_DATE}. App: ${p.app} (${p.pkg}) on Android.</p>
@@ -406,8 +407,8 @@ function privacyPolicy(key) {
   also announced in the app.</p>
 
   <h3>Contact and grievance officer</h3>
-  <p>For privacy questions, corrections, deletion or complaints (Grievance Officer, ${name}):</p>
-  <ul class="plain">${contactItems()}</ul>
+  <p>For privacy questions, corrections, deletion or complaints, contact our Grievance Officer:</p>
+  <ul class="plain">${officer ? `<li><b>${esc(officer)}</b>, Grievance Officer</li>` : ''}${contactItems()}</ul>
   <p>We reply as soon as possible and within the time Indian law requires.</p>
 </section>`;
 }

@@ -248,6 +248,8 @@ const baseEnv = (port) => ({
   SITE_BUSINESS_NAME: 'Test Bureau Pvt Ltd',
   SITE_PHONE: '9036384100',
   SITE_EMAIL: 'help@example.com',
+  SITE_GRIEVANCE_OFFICER: 'Test Officer',
+  SITE_COURT_CITY: 'Testpur',
 });
 const api$ = spawn(process.execPath, ['src/server.js'], {
   cwd: BACKEND,
@@ -888,6 +890,10 @@ try {
   }
   const pm = (await (await fetch(`${UPI_BASE}/privacy/matrimony`)).text()).replace(/\s+/g, ' ');
   assertTrue('the policy names the processors, DPDP and deletion', ['StartMessaging', 'Digital Personal Data Protection Act', '/delete-account/matrimony', 'Grievance Officer'].every((x) => pm.includes(x)));
+  const pa = (await (await fetch(`${UPI_BASE}/privacy/agent`)).text()).replace(/\s+/g, ' ');
+  assertTrue('both policies name the Grievance Officer and the contact details', [pm, pa].every((t) => ['Test Officer</b>, Grievance Officer', 'Test Bureau Pvt Ltd', 'help@example.com', '+91 9036384100'].every((x) => t.includes(x))));
+  const terms = (await (await fetch(`${UPI_BASE}/terms`)).text()).replace(/\s+/g, ' ');
+  assertTrue('the terms name the officer and the court city', terms.includes('Grievance Officer:</b> Test Officer') && terms.includes('the courts at Testpur have exclusive jurisdiction'));
   assertTrue('the agent deletion page fixes the app', (await (await fetch(`${UPI_BASE}/delete-account/agent`)).text()).includes('type="hidden" name="app" value="agent"'));
 
   // ======================================================================

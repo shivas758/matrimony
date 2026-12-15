@@ -1665,9 +1665,13 @@ wording.
   passwords, agents' communities and codes, approval at 10 live clients, gift codes, the ₹150 fee
   and ₹1000 extra communities by UPI with admin verification, privacy toggles and on-request
   details, interests and contact requests with 3-day access, masked shares, report / block,
-  suspension, account deletion, data protection). Business name, address, email, grievance officer
-  and the court city are **marked blanks** (owner's choice) — fill them in and regenerate.
-  The website `/terms` page carries the same terms.
+  suspension, account deletion, data protection). The website `/terms` page carries the same terms.
+- **Business details (given by the owner on 2026-12-15; blanks until then)** — the same in the Terms PDF,
+  the website's `/terms` and both privacy policies: business **4 AM SOLUTIONS**; registered address
+  1st floor, Sree Yerri Thatha Krupa, MV Nagar, 6th cross right side, Kappagal Road, Ballari - 583101,
+  Karnataka; Grievance Officer **H Rajasekhara Reddy**; email `wedbookmatrimony@gmail.com`; phone
+  +91 8904301144; disputes go to the courts at **Ballari**. The privacy policies name the Grievance
+  Officer too (`SITE_GRIEVANCE_OFFICER`; unset, they name only the business).
 - `Wedbook-How-It-Works.pdf` (project root; source `docs/pdf/guide.html`): a plain-language guide to
   every feature of both apps and the admin tools.
 - Both are rendered with headless Chrome: `node docs/pdf/build.mjs` (`terms` or `guide` for one). The
