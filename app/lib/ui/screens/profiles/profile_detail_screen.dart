@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../models/contact_request.dart' show daysLeftLabel;
 import '../../../models/profile.dart';
 import '../../../services/api_client.dart';
 import '../../../services/contact_service.dart';
@@ -1133,8 +1134,8 @@ class _ContactSection extends StatelessWidget {
               const Spacer(),
               if (days != null && !profile.isMine)
                 StatusChip(
-                  label: days <= 0 ? 'Expired' : '$days days left',
-                  color: days <= 3 ? const Color(0xFFEF6C00) : const Color(0xFF2E7D32),
+                  label: days <= 0 ? 'Expired' : daysLeftLabel(days),
+                  color: days <= 1 ? const Color(0xFFEF6C00) : const Color(0xFF2E7D32),
                   icon: Icons.schedule_rounded,
                 ),
             ],

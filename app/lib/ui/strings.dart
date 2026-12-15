@@ -1,3 +1,5 @@
+import '../config.dart';
+
 /// All user-facing text in one place so Telugu/Hindi can be added later
 /// without touching screens (SPEC §5, v2 item).
 class S {
@@ -118,6 +120,8 @@ class S {
   static const contactRejected = 'Your request was rejected.';
   static const contactRevoked = 'Your access was revoked.';
   static const contactExpired = 'Your access has expired. You can request again.';
+  static String accessValidFor(int days) =>
+      'Approved — access valid for ${days == 1 ? '1 day' : '$days days'}';
   static const shareWhatsApp = 'Share on WhatsApp';
   static const downloadCard = 'Download card';
   static const shortlist = 'Shortlist';
@@ -367,7 +371,8 @@ class S {
   static const theirProfile = 'Their profile';
   static const theirAgent = 'Their agent';
   static const uploadedBy = 'Profile uploaded by';
-  static const interestAccepted = 'Accepted — the client and their agent see the details for 15 days';
+  static const interestAccepted =
+      'Accepted — the client and their agent see the details for ${AppConfig.contactAccessDays} days';
   static const interestDeclined = 'Interest declined';
   static const interestRevoked = 'Access revoked';
   static const revokeInterestBody =

@@ -11,8 +11,8 @@ differently, look for the closest match in the same place.
 
 | What | Where |
 |---|---|
-| Wedbook Matrimony app bundle | `wedbook-matrimony-v3.3.0.aab` (project folder) |
-| Wedbook Agent app bundle | `wedbook-agent-v3.3.0.aab` (project folder) |
+| Wedbook Matrimony app bundle | `wedbook-matrimony-v3.7.0.aab` (project folder) |
+| Wedbook Agent app bundle | `wedbook-agent-v3.7.0.aab` (project folder) |
 | Texts to copy & paste | `store/wedbook-matrimony/listing.md`, `store/wedbook-agent/listing.md` |
 | Icons, banners, screenshots | `store/wedbook-matrimony/` and `store/wedbook-agent/` (`icon-512.png`, `feature-graphic-1024x500.png`, `screenshots/`) |
 | Review logins for Google | `store/review-logins.txt` (kept out of GitHub) |
@@ -196,8 +196,8 @@ Left menu: **Test and release → Testing → Closed testing**.
 4. **Releases** tab → **Create new release**.
    - **App integrity / Play App Signing:** if asked, choose **Use Google-generated key**
      (recommended). Your file is signed with the *upload key*; Google re-signs it for users.
-   - **App bundles** → **Upload** → choose `wedbook-matrimony-v3.3.0.aab` (or
-     `wedbook-agent-v3.3.0.aab`). Wait for the upload to finish.
+   - **App bundles** → **Upload** → choose `wedbook-matrimony-v3.7.0.aab` (or
+     `wedbook-agent-v3.7.0.aab`). Wait for the upload to finish.
    - **Release name:** filled in automatically (e.g. `9 (3.2.0)`) — keep it.
    - **Release notes:** paste the text from `listing.md` between `<en-IN>` and `</en-IN>`.
    - Click **Next**. Errors (red) must be fixed; warnings (yellow) can usually be ignored.

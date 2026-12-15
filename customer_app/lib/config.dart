@@ -34,8 +34,9 @@ class AppConfig {
   /// keep the internal code name "gandharva" so installs update in place.
   static const String appName = 'Wedbook Matrimony';
 
-  /// How long an accepted interest keeps the on-request fields visible — mirrors the server default.
-  static const int accessDays = 15;
+  /// How long an accepted interest keeps the on-request fields visible — mirrors the server default
+  /// (3 days since v2.16, SPEC §9.26).
+  static const int accessDays = 3;
 
   /// Profile list page size.
   static const int pageSize = 20;

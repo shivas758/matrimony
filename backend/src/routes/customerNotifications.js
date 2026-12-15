@@ -13,7 +13,8 @@ import { displayName } from '../lib/privacy.js';
 
 export const customerNotificationsRouter = Router();
 
-const EXPIRY_WARNING_DAYS = 3;
+// Access lasts 3 days (SPEC §9.26): the reminder is for the last one.
+const EXPIRY_WARNING_DAYS = 1;
 const HISTORY_LIMIT = 30;
 
 const INTEREST_TITLES = {

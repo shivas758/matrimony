@@ -51,7 +51,7 @@ npm run seed:demo    # 2 communities, 3 agents (codes TS… / AP… / KA…), 12
 ```
 
 `npm run smoke` asserts every rule in `CLAUDE.md`: community visibility, approved-agent
-gating (10 live clients, gift codes — step 47), omitted contact fields, the 15-day approval window, revocation, masked shares and
+gating (10 live clients, gift codes — step 47), omitted contact fields, the 3-day approval window, revocation, masked shares and
 public pages, share logging, and admin-only access. Point it elsewhere with
 `BASE=https://your-domain npm run smoke`.
 
@@ -75,7 +75,7 @@ After seeding, log in as `9000000001` / `demo1234` (agent) or `9999999999` /
 | `PUBLIC_BASE_URL` | Origin used to build `/p/:token` share links |
 | `PORT` | Default 3000 |
 | `UPLOADS_DIR` | Photo storage root, default `uploads` |
-| `CONTACT_ACCESS_DAYS` | Approval window, default 15 |
+| `CONTACT_ACCESS_DAYS` | Approval window in days, default 3 (15 until v2.16) |
 | `JWT_EXPIRES_IN` | Token lifetime, default `30d` |
 | `BCRYPT_ROUNDS` | Default 10 |
 | `ANTHROPIC_API_KEY` | Optional. Enables `POST /profiles/parse` (AI import). Unset → 503 and the app hides the button |

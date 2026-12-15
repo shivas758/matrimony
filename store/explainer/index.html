@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Wedbook explainer</title>
+<link rel="stylesheet" href="style.css">
+<div id="stage"></div>
+<!-- ?app=matrimony|agent&lang=en — add &play=1 to watch it in a browser (with the voice). -->
+<script type="module">
+  const q = new URLSearchParams(location.search);
+  const app = q.get('app') ?? 'matrimony';
+  const lang = q.get('lang') ?? 'en';
+  const json = (p) => fetch(p).then((r) => r.json());
+  const [narration, shots, { build }] = await Promise.all([
+    json(`narration/${app}.${lang}.json`),
+    json(`build/shots/${app}/shots.json`),
+    import(`./${app}.js`),
+  ]);
+  await Promise.all(['400 20px Poppins', '500 20px Poppins', '600 20px Poppins', '700 20px Poppins', '600 20px Playfair'].map((f) => document.fonts.load(f)));
+  const V = (window.V = build({ narration, shots }));
+  window.info = () => JSON.stringify({ duration: V.duration, sfx: V.sfx, scenes: V.scenes.map(({ id, t0, t1, vo, voEnd, seg }) => ({ id, t0, t1, vo, voEnd, a: seg.a, b: seg.b, cutA: seg.cutA, cutB: seg.cutB, audio: seg.audio, gain: seg.gain })) });
+  await V.render(0);
+  window.ready = true;
+  if (q.get('play')) {
+    const t0 = performance.now() - 1000 * (+q.get('t') || 0);
+    const tick = async () => {
+      await V.render(((performance.now() - t0) / 1000) % V.duration);
+      requestAnimationFrame(tick);
+    };
+    tick();
+  }
+</script>
+</html>

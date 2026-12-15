@@ -1,5 +1,8 @@
 import '../services/api_client.dart';
 
+/// How long an approved access still lasts: "3 days left", "1 day left".
+String daysLeftLabel(int days) => days == 1 ? '1 day left' : '$days days left';
+
 enum RequestBox { inbox, sent }
 
 class ContactRequest {
@@ -59,7 +62,7 @@ class ContactRequest {
 
   String get statusLabel => switch (status) {
         'pending' => 'Waiting for approval',
-        'approved' => daysLeft == null ? 'Approved' : 'Approved · $daysLeft days left',
+        'approved' => daysLeft == null ? 'Approved' : 'Approved · ${daysLeftLabel(daysLeft!)}',
         'rejected' => 'Rejected',
         'revoked' => 'Access revoked',
         'expired' => 'Access expired',

@@ -245,7 +245,7 @@ class SharedDetailsCard extends StatelessWidget {
               if (!own && days != null)
                 StatusChip(
                   label: days <= 0 ? S.interestStatusLabel('expired') : S.daysLeft(days),
-                  color: days <= 3 ? AppColors.warning : AppColors.success,
+                  color: days <= 1 ? AppColors.warning : AppColors.success,
                   icon: Icons.schedule_rounded,
                 ),
             ],

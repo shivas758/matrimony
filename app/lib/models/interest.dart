@@ -1,3 +1,4 @@
+import 'contact_request.dart' show daysLeftLabel;
 import 'customer.dart';
 
 /// The customer behind an interest. `phone` is present only for the
@@ -47,7 +48,7 @@ class Interest {
   final int id;
 
   /// 'pending' | 'accepted' | 'declined' | 'withdrawn' | 'revoked' | 'expired'
-  /// (an accepted interest whose 15-day window lapsed reads as 'expired').
+  /// (an accepted interest whose 3-day window lapsed reads as 'expired').
   final String status;
   final InterestCustomer customer;
 
@@ -77,7 +78,7 @@ class Interest {
 
   String get statusLabel => switch (status) {
         'pending' => 'Waiting for a decision',
-        'accepted' => daysLeft == null ? 'Details shared' : 'Details shared · $daysLeft days left',
+        'accepted' => daysLeft == null ? 'Details shared' : 'Details shared · ${daysLeftLabel(daysLeft!)}',
         'declined' => 'Declined',
         'withdrawn' => 'Withdrawn by the client',
         'revoked' => 'Access revoked',

@@ -32,10 +32,11 @@ class AppConfig {
   static const String appName = 'Wedbook Agent';
 
   /// Shown on the More screen. Keep in step with `version:` in pubspec.yaml.
-  static const String appVersion = '3.6.0';
+  static const String appVersion = '3.7.0';
 
-  /// How long an approved contact stays visible — mirrors the server default.
-  static const int contactAccessDays = 15;
+  /// How long an approved contact stays visible — mirrors the server default
+  /// (3 days since v2.16, SPEC §9.26).
+  static const int contactAccessDays = 3;
 
   /// Communities an agent gets free (SPEC §9.20 C) — the signup picker's
   /// limit. Mirrors the server default `COMMUNITY_FREE_LIMIT`; My communities

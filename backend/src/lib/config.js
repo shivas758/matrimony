@@ -51,8 +51,8 @@ export const config = {
   uploadsDir: process.env.UPLOADS_DIR || 'uploads',
   bcryptRounds: Number(process.env.BCRYPT_ROUNDS || 10),
   // Contact approvals last this many days (SPEC §2 / CLAUDE.md rule 4). Accepted
-  // customer interests (SPEC §9.4) use the same window.
-  contactAccessDays: Number(process.env.CONTACT_ACCESS_DAYS || 15),
+  // customer interests (SPEC §9.4) use the same window. 3 since v2.16 (SPEC §9.26).
+  contactAccessDays: Number(process.env.CONTACT_ACCESS_DAYS || 3),
   // AI import (POST /profiles/parse). Optional — the endpoint returns 503 when unset
   // and the app hides the button, so nothing else depends on it.
   anthropicApiKey: process.env.ANTHROPIC_API_KEY || '',

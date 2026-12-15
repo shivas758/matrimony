@@ -18,7 +18,7 @@ WHAT YOU CAN DO
 • Browse all profiles shown to your communities, with filters for age, height, education, profession (a whole heading or single professions), income, star, raasi and more.
 • Families register themselves — in the Wedbook Matrimony app or through your own registration link — and you edit your clients' profiles in four simple steps: personal, professional, horoscope, family & contact — with photos, cropping and the camera.
 • Every profile gets a permanent ID, visible only to you, the admins and the family.
-• Ask for contact details: the profile's own agent approves or declines, and approved details stay visible for 15 days.
+• Ask for contact details: the profile's own agent approves or declines, and approved details stay visible for 3 days.
 • Share masked profiles on WhatsApp as a link or PDF — never with contact details or who uploaded them.
 • Manage your clients from Wedbook Matrimony: approve new families, handle interests between families, and approve agent changes.
 • Put a profile on hold, shortlist profiles, and get notified about every request.
@@ -48,6 +48,9 @@ First release of Wedbook Agent on Google Play: agent codes and profile IDs, four
 
 ## Release notes (3.6.0)
 New Wedbook logo. Professions are grouped under headings in profiles and filters; admins can edit the headings and move professions between them.
+
+## Release notes (3.7.0)
+Approved contact details now stay open for 3 days.
 
 ## Graphics (in this folder)
 - App icon: `icon-512.png` (512×512)

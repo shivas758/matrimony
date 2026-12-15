@@ -1,6 +1,6 @@
 // Mediator (matrimony agents) + Gandharva (customers) API — see docs/SPEC.md §4 and §9
 // for the route contract and CLAUDE.md for the business rules (protected "on request"
-// fields, community visibility, pending gating, 15-day access expiry).
+// fields, community visibility, pending gating, 3-day access expiry).
 
 import express from 'express';
 import cors from 'cors';

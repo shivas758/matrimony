@@ -395,9 +395,9 @@ void main() {
       expect(find.text('ID GN-KA1A-A001'), findsOneWidget);
       expect(find.text(S.agentCode), findsOneWidget);
       expect(find.text('KA1A'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Wedbook Matrimony · v3.6.0'), 300,
+      await tester.scrollUntilVisible(find.text('Wedbook Matrimony · v3.7.0'), 300,
           scrollable: find.byType(Scrollable).first);
-      expect(find.text('Wedbook Matrimony · v3.6.0'), findsOneWidget);
+      expect(find.text('Wedbook Matrimony · v3.7.0'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

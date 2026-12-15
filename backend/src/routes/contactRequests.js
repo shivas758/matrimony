@@ -191,7 +191,7 @@ async function reload(id, agent) {
   return shape(row, { includeRequester: !agent || agent.is_admin || row.uploaded_by === agent.id, viewer: agent });
 }
 
-// POST /api/contact-requests/:id/approve — grants access for CONTACT_ACCESS_DAYS (default 15).
+// POST /api/contact-requests/:id/approve — grants access for CONTACT_ACCESS_DAYS (default 3).
 contactRequestsRouter.post(
   '/:id/approve',
   asyncHandler(async (req, res) => {

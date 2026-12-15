@@ -9,7 +9,7 @@
   "/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu --no-pdf-header-footer \
     --print-to-pdf="C:\matrimony\matrimony-agents\Wedbook-How-It-Works.pdf" \
     "file:///C:/matrimony/matrimony-agents/docs/pdf/guide.html"
-  Describes the apps as they are in v2.15 (Wedbook Agent 3.6.0, Wedbook Matrimony 3.6.0).
+  Describes the apps as they are in v2.16 (Wedbook Agent 3.7.0, Wedbook Matrimony 3.7.0).
 -->
 <style>
   @font-face { font-family: "Playfair"; src: url("../../backend/src/assets/fonts/PlayfairDisplay.ttf"); font-weight: 400 900; }
@@ -27,7 +27,7 @@
   @page {
     size: A4;
     margin: 16mm 15mm 18mm;
-    @bottom-left { content: "Wedbook — How the apps work · v2.15"; font-family: Poppins, sans-serif; font-size: 7.5pt; color: #6B7280; vertical-align: middle; }
+    @bottom-left { content: "Wedbook — How the apps work · v2.16"; font-family: Poppins, sans-serif; font-size: 7.5pt; color: #6B7280; vertical-align: middle; }
     @bottom-right { content: counter(page); font-family: Poppins, sans-serif; font-size: 8pt; font-weight: 600; color: #1C2430; vertical-align: middle; }
   }
   @page cover {
@@ -246,8 +246,8 @@
     <h1>Wedbook <span>—</span> How the apps work</h1>
     <p class="sub">A plain-language guide to every feature of both apps, the admin tools, the website and what happens behind the scenes.</p>
     <div class="rule"></div>
-    <div class="ver">Version 2.15 · Wedbook Agent 3.6.0 · Wedbook Matrimony 3.6.0</div>
-    <div class="date">30 November 2026</div>
+    <div class="ver">Version 2.16 · Wedbook Agent 3.7.0 · Wedbook Matrimony 3.7.0</div>
+    <div class="date">15 December 2026</div>
   </div>
   <div class="aud">For the owner, admins, marriage bureau agents and families</div>
   <div class="band bottom"><div class="b"></div><div class="w"></div></div>
@@ -260,7 +260,7 @@
     <div class="row"><div class="no">1</div><div><div class="tt">The big picture</div>
       <div class="ss">Who uses what · the journey of a family from sign-up to a match · two ways to join · how two families are connected</div></div></div>
     <div class="row"><div class="no">2</div><div><div class="tt">Key ideas, explained once</div>
-      <div class="ss">Communities and the audience · agent codes and profile IDs · what is always shown, what can be switched off, what is “on request” · 15-day access · masked sharing · approved agents · gift codes · payments · profile statuses · report and block · the demo world</div></div></div>
+      <div class="ss">Communities and the audience · agent codes and profile IDs · what is always shown, what can be switched off, what is “on request” · 3-day access · masked sharing · approved agents · gift codes · payments · profile statuses · report and block · the demo world</div></div></div>
     <div class="row m"><div class="no">3</div><div><div class="tt">Wedbook Matrimony — for families</div>
       <div class="ss">Account, log-in and passwords · account states · guest browsing · Get started · the four-step profile form · photos · privacy settings · My profile · View as others see it · publishing (agent, ₹150 by UPI or a gift code, approval) · browsing and filters · profile page · interests · notifications · changing agent · deleting · More</div></div></div>
     <div class="row a"><div class="no">4</div><div><div class="tt">Wedbook Agent — for agents</div>
@@ -330,7 +330,7 @@
     <ul>
       <li><b>Families never deal with each other directly.</b> A family sends an interest; the agents take it forward by phone.</li>
       <li><b>Families never learn which agent manages another profile.</b> Only the two agents involved in an interest see each other’s name, agency, phone and agent code.</li>
-      <li><b>Contact and family details are opened only with approval, and only for 15 days.</b> Nothing that leaves the app (links, PDFs, photo cards) ever contains them.</li>
+      <li><b>Contact and family details are opened only with approval, and only for 3 days.</b> Nothing that leaves the app (links, PDFs, photo cards) ever contains them.</li>
     </ul>
   </div>
 
@@ -344,7 +344,7 @@
     <div class="ar">→</div>
     <div class="st f"><div class="who">Family</div><div class="h"><i>4</i>Choose an agent</div>Recommended agents, the agent list, or the agent’s mobile number or agent code.</div>
     <div class="down" style="grid-row:2">↓</div>
-    <div class="st g" style="grid-row:3;grid-column:1"><div class="who">Agents</div><div class="h"><i>8</i>15 days of details</div>The family sees the other side’s contact and family details for 15 days; the agents talk.</div>
+    <div class="st g" style="grid-row:3;grid-column:1"><div class="who">Agents</div><div class="h"><i>8</i>3 days of details</div>The family sees the other side’s contact and family details for 3 days; the agents talk.</div>
     <div class="ar" style="grid-row:3;grid-column:2">←</div>
     <div class="st f" style="grid-row:3;grid-column:3"><div class="who">Family + agent</div><div class="h"><i>7</i>Interests</div>The family taps “I’m interested”; the other profile’s agent accepts or declines.</div>
     <div class="ar" style="grid-row:3;grid-column:4">←</div>
@@ -372,8 +372,8 @@
   <ol class="steps">
     <li><b>Family A</b> (with a live profile) opens Family B’s profile and taps <span class="ui">I’m interested</span>, with an optional note for the agents.</li>
     <li><b>B’s agent</b> sees it under <span class="ui">Clients → Interests</span>: Family A’s profile and the name, agency, phone and agent code of <b>A’s agent</b>. A’s agent, in turn, sees B’s agent’s details on that interest. The two agents can call each other, and B’s agent talks to Family B.</li>
-    <li><b>B’s agent accepts</b> (or declines). From that moment, for <b>15 days</b>, Family A sees B’s contact, family and place details and anything B had switched off — and A’s agent automatically gets the same access.</li>
-    <li>B’s agent (or an admin) can end the access early with <span class="ui">Revoke</span>; after 15 days it closes by itself. Access works one way: if Family B also wants A’s details, B sends its own interest.</li>
+    <li><b>B’s agent accepts</b> (or declines). From that moment, for <b>3 days</b>, Family A sees B’s contact, family and place details and anything B had switched off — and A’s agent automatically gets the same access.</li>
+    <li>B’s agent (or an admin) can end the access early with <span class="ui">Revoke</span>; after 3 days it closes by itself. Access works one way: if Family B also wants A’s details, B sends its own interest.</li>
   </ol>
 </section>
 
@@ -421,7 +421,7 @@
     <tbody>
       <tr><td class="k">Always shown</td><td>The main photo, age and gender.</td><td>Everyone, guests included.</td></tr>
       <tr><td class="k">Shown — unless the family switches it off</td><td>Name · date of birth · marital status · religion · community / caste · subcaste · mother tongue · languages known · height · weight · complexion · food habit · nationality · about · other photos · education · profession / occupation · income / package · work country / NRI · star &amp; rasi · gothram · birth time.</td><td>Everyone who can see the profile, unless switched off. A switched-off detail behaves exactly like an on-request one.</td></tr>
-      <tr><td class="k">On request</td><td>Contact phone numbers · parents’ names, occupations and phones · contact person · native place (city, state) · birth place, birth state and birth country · exact work place and place abroad · brothers and sisters · family details · property share and details.</td><td>The family, its own agent and admins — and others only after approval, for 15 days (2.4).</td></tr>
+      <tr><td class="k">On request</td><td>Contact phone numbers · parents’ names, occupations and phones · contact person · native place (city, state) · birth place, birth state and birth country · exact work place and place abroad · brothers and sisters · family details · property share and details.</td><td>The family, its own agent and admins — and others only after approval, for 3 days (2.4).</td></tr>
     </tbody>
   </table>
   <p><b>The privacy toggles.</b> In <span class="ui">Privacy settings</span> a family switches each detail of the middle group between <span class="ui">Shown to everyone</span> and <span class="ui">Only after approval</span>. A switched-off detail is hidden everywhere — in lists, on the profile page, in shares, the PDF and the public page, in photos, in request rows and in notifications. It also cannot be used by others to <b>find</b> the profile: a filter on a hidden detail simply does not match it. Hiding the community also hides the subcaste.</p>
@@ -432,15 +432,15 @@
   </ul>
   <p>The location that is public is the <b>work country</b> (or the country abroad for NRIs) — never the town.</p>
 
-  <h2><span class="n">2.4</span>Fifteen days of access</h2>
-  <p>Switched-off and on-request details are opened to someone else in exactly two ways, each for <b>15 days</b> from the moment of approval:</p>
+  <h2><span class="n">2.4</span>Three days of access</h2>
+  <p>Switched-off and on-request details are opened to someone else in exactly two ways, each for <b>3 days</b> from the moment of approval:</p>
   <div class="two">
     <div class="box m" style="margin-top:0"><div class="bt">A family → an accepted interest</div>
-      <p>The family sends an interest. The other profile’s agent (or an admin) accepts it. Accepting also gives the interested family’s <b>own agent</b> the same access, for the same 15 days.</p></div>
+      <p>The family sends an interest. The other profile’s agent (or an admin) accepts it. Accepting also gives the interested family’s <b>own agent</b> the same access, for the same 3 days.</p></div>
     <div class="box a" style="margin-top:0"><div class="bt">An agent → an approved contact request</div>
       <p>The agent taps <span class="ui">Request contact details</span>. The profile’s own agent (or an admin) approves it. The requesting agent sees the details in the app.</p></div>
   </div>
-  <p>The approver (or an admin) can end access early (<span class="ui">Revoke</span>). When the 15 days are over the details are hidden again; a new interest or request can be sent. Families get a reminder 3 days before an access ends. Every approval is recorded in the contact log.</p>
+  <p>The approver (or an admin) can end access early (<span class="ui">Revoke</span>). When the 3 days are over the details are hidden again; a new interest or request can be sent. Families get a reminder on the last day of an access. Every approval is recorded in the contact log.</p>
 
   <h2><span class="n">2.5</span>Masked sharing</h2>
   <p>Agents share profiles with their clients in three ways — a <b>WhatsApp message with a private link</b>, a <b>PDF bio-data</b> and a <b>photo card</b> (section 4.8). Everything that leaves the app is <b>masked</b>:</p>
@@ -621,7 +621,7 @@
   </ul>
 
   <h2><span class="n">3.9</span>View as others see it</h2>
-  <p>A preview with two tabs, under the banner <span class="ui">Preview — this is how other families see your profile</span>: <b>Before interest is accepted</b> (public details only, switched-off ones masked, a hidden name shown as “Profile …”, no ID) and <b>After interest is accepted</b> (everything, including the on-request details, with “15 days left”). It works for a published or unpublished profile.</p>
+  <p>A preview with two tabs, under the banner <span class="ui">Preview — this is how other families see your profile</span>: <b>Before interest is accepted</b> (public details only, switched-off ones masked, a hidden name shown as “Profile …”, no ID) and <b>After interest is accepted</b> (everything, including the on-request details, with “3 days left”). It works for a published or unpublished profile.</p>
 
   <h2><span class="n">3.10</span>Publishing: agent → payment → approval</h2>
   <p><span class="ui">Publish my profile</span> opens a three-step screen: <b>Agent → Payment → Approval</b>.</p>
@@ -655,14 +655,14 @@
   <ul>
     <li>The photos, shown whole (tap for full screen), then <b>Personal</b>, <b>Education &amp; career</b>, <b>Horoscope</b> and <b>About</b>. The app never shows which agent manages the profile.</li>
     <li><span class="ui">I’m interested</span> → an optional note for your agent (e.g. “Family is in Guntur, happy to meet”) → <span class="ui">Send</span>. Your agent follows up with the other family’s agent.</li>
-    <li>The interest then shows its state on the page: <span class="ui">Waiting for reply</span> (with <span class="ui">Withdraw</span>) · <span class="ui">Details shared with you</span> — the <b>Family &amp; contact details</b> card with the on-request details and “N days left” · <span class="ui">Not taken forward</span> (declined) · <span class="ui">You withdrew this interest</span> · <span class="ui">Details no longer shared</span> (revoked) · <span class="ui">Sharing period is over</span> (after 15 days). Where allowed, <span class="ui">Express interest again</span>.</li>
+    <li>The interest then shows its state on the page: <span class="ui">Waiting for reply</span> (with <span class="ui">Withdraw</span>) · <span class="ui">Details shared with you</span> — the <b>Family &amp; contact details</b> card with the on-request details and “N days left” · <span class="ui">Not taken forward</span> (declined) · <span class="ui">You withdrew this interest</span> · <span class="ui">Details no longer shared</span> (revoked) · <span class="ui">Sharing period is over</span> (after 3 days). Where allowed, <span class="ui">Express interest again</span>.</li>
     <li>Phone numbers in shared details have <span class="ui">Copy</span>.</li>
     <li>⋮ <span class="ui">More options</span>: <span class="ui">Report profile</span>, <span class="ui">Block</span> (2.10).</li>
   </ul>
 
   <h2><span class="n">3.13</span>Interests: sent and received</h2>
   <p>The <span class="ui">Interested</span> tab lists every interest you sent, newest first, with a chip — <span class="ui">Waiting</span>, <span class="ui">Details shared · 12 days</span>, <span class="ui">Declined</span>, <span class="ui">Withdrawn</span>, <span class="ui">Access ended</span>, <span class="ui">Expired</span> — the date sent, <span class="ui">View profile</span>, and <span class="ui">Withdraw</span> while waiting. It needs full access.</p>
-  <div class="box m"><p><b>Interests in <i>your</i> profile</b> go to your agent, not to you in the app. Your agent sees the interested family’s profile and their agent’s contact, talks to you, and accepts or declines. When your agent accepts, that family sees your on-request and switched-off details for 15 days.</p></div>
+  <div class="box m"><p><b>Interests in <i>your</i> profile</b> go to your agent, not to you in the app. Your agent sees the interested family’s profile and their agent’s contact, talks to you, and accepts or declines. When your agent accepts, that family sees your on-request and switched-off details for 3 days.</p></div>
 
   <h2><span class="n">3.14</span>Notifications</h2>
   <p>The bell on every tab counts what needs you plus new updates. The <span class="ui">Notifications</span> screen lists <b>Needs your action</b> first, then <b>Updates</b>, newest first, each with a “new” dot since your last visit; tapping one opens the right place. It refreshes when the app opens and every minute while it is open.</p>
@@ -746,7 +746,7 @@
   <h2><span class="n">4.6</span>Contact requests — the Requests tab</h2>
   <p>To see another agent’s client’s on-request details: <span class="ui">Request contact details</span> on the profile, with an optional note — the profile’s agent sees your name and bureau. The <span class="ui">Requests</span> tab has two tabs, each listing <b>hold requests first</b>, then contact requests; the tab badge counts what waits for you.</p>
   <ul>
-    <li><span class="ui">Received</span> — requests on your clients’ profiles, with the requester’s name and bureau: <span class="ui">Approve</span> (access for 15 days) or <span class="ui">Reject</span>; an approved one shows the days left and <span class="ui">Revoke access</span>.</li>
+    <li><span class="ui">Received</span> — requests on your clients’ profiles, with the requester’s name and bureau: <span class="ui">Approve</span> (access for 3 days) or <span class="ui">Reject</span>; an approved one shows the days left and <span class="ui">Revoke access</span>.</li>
     <li><span class="ui">Sent</span> — your own requests with their state and expiry. They never show who the profile’s agent is.</li>
   </ul>
 
@@ -796,7 +796,7 @@
     <li>Their agent-change and delete requests.</li>
   </ul>
   <h3>Interests</h3>
-  <p>Interests other families sent to your clients’ profiles: the interested family and their profile, and <b>their agent’s name, agency, phone and agent code</b>, so you can call. <span class="ui">Accept</span> — “the client and their agent see the details for 15 days” — or <span class="ui">Decline</span>. An accepted one shows the days left and <span class="ui">Revoke</span>. While an interest is waiting or accepted you can open the interested family’s profile, even if it is outside your communities.</p>
+  <p>Interests other families sent to your clients’ profiles: the interested family and their profile, and <b>their agent’s name, agency, phone and agent code</b>, so you can call. <span class="ui">Accept</span> — “the client and their agent see the details for 3 days” — or <span class="ui">Decline</span>. An accepted one shows the days left and <span class="ui">Revoke</span>. While an interest is waiting or accepted you can open the interested family’s profile, even if it is outside your communities.</p>
   <h3>Transfers</h3>
   <p><span class="ui">Needs your decision</span>: your clients asking to move to another agent — <span class="ui">Approve</span> (the client and their profile move; you no longer see them) or <span class="ui">Reject</span>. <span class="ui">Moving to you</span>: families joining you from another agent (for information). Waiting contact and hold requests on a moved profile go to the new agent.</p>
   <h3>Deletes</h3>
@@ -999,7 +999,7 @@
   <h2><span class="n">7.7</span>What always stays private</h2>
   <ul>
     <li>Passwords are stored only in scrambled (one-way) form. The apps never send e-mail, show no adverts, use no third-party analytics and never ask for the phone’s location.</li>
-    <li>On-request and switched-off details never leave the app, and are opened only with approval for 15 days (2.3, 2.4).</li>
+    <li>On-request and switched-off details never leave the app, and are opened only with approval for 3 days (2.3, 2.4).</li>
     <li>The profile ID and the uploading agent are never shown to other agents, other families, or in anything shared.</li>
     <li>A family’s phone number is seen only by its own agent and admins; another agent in an interest sees the family’s name and profile, not their phone.</li>
     <li>Every share and every contact approval is logged.</li>
@@ -1024,13 +1024,13 @@
       <tr><td class="k">Name</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="cond">Yes, unless switched off*</td><td class="cond">Yes, unless switched off*</td><td class="no">No</td><td class="yes">Yes</td><td class="cond">Unless switched off</td></tr>
       <tr><td class="k">Other public details (community, education, profession, income, horoscope …)</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="cond">Unless switched off*</td><td class="cond">Unless switched off*</td><td class="cond">Job, caste and package only</td><td class="yes">Yes</td><td class="cond">Unless switched off</td></tr>
       <tr><td class="k">Other photos</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="cond">Unless switched off*</td><td class="cond">Unless switched off*†</td><td class="no">No</td><td class="yes">Yes</td><td class="cond">Unless switched off†</td></tr>
-      <tr><td class="k">Switched-off details</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="cond">After contact approval — 15 days</td><td class="cond">After interest accepted — 15 days</td><td class="no">No</td><td class="yes">Yes</td><td class="no">Never</td></tr>
-      <tr><td class="k">On-request details (phones, parents, native place, birth place, work place, siblings, family, property)</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="cond">After contact approval — 15 days</td><td class="cond">After interest accepted — 15 days</td><td class="no">No</td><td class="yes">Yes</td><td class="no">Never</td></tr>
+      <tr><td class="k">Switched-off details</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="cond">After contact approval — 3 days</td><td class="cond">After interest accepted — 3 days</td><td class="no">No</td><td class="yes">Yes</td><td class="no">Never</td></tr>
+      <tr><td class="k">On-request details (phones, parents, native place, birth place, work place, siblings, family, property)</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="cond">After contact approval — 3 days</td><td class="cond">After interest accepted — 3 days</td><td class="no">No</td><td class="yes">Yes</td><td class="no">Never</td></tr>
       <tr><td class="k">Profile ID (GN-KA1A-A001)</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="yes">Yes</td><td class="no">Never</td></tr>
       <tr><td class="k">Which agent manages it</td><td class="yes">Yes (My agent)</td><td class="yes">—</td><td class="cond">Only when an interest links their clients</td><td class="no">Never</td><td class="no">Never</td><td class="yes">Yes</td><td class="no">Never (shows the sharing bureau)</td></tr>
     </tbody>
   </table>
-  <p class="small muted">* also revealed after the 15-day approval. † photos carry a watermark. Not-yet-approved agents see only their own clients’ profiles and profiles linked to them through an interest. Profiles on hold, engaged, married or hidden are not shown to other agents and families.</p>
+  <p class="small muted">* also revealed after the 3-day approval. † photos carry a watermark. Not-yet-approved agents see only their own clients’ profiles and profiles linked to them through an interest. Profiles on hold, engaged, married or hidden are not shown to other agents and families.</p>
 
   <h2><span class="n">8.2</span>Fees and limits</h2>
   <table>
@@ -1040,7 +1040,7 @@
       <tr><td class="k">Communities for an agent</td><td>Up to 3 free; each further one ₹1000, one-time; admins add any free</td></tr>
       <tr><td class="k">Approval of an agent</td><td>Automatic at 10 live clients, or by an admin; permanent</td></tr>
       <tr><td class="k">Gift codes</td><td>10 free per agent, once; admins add 1–50 at a time; one code = one profile</td></tr>
-      <tr><td class="k">Access to hidden and on-request details</td><td>15 days from approval; reminder 3 days before the end (families)</td></tr>
+      <tr><td class="k">Access to hidden and on-request details</td><td>3 days from approval; reminder on the last day (families)</td></tr>
       <tr><td class="k">Profiles per family account</td><td>1</td></tr>
       <tr><td class="k">Photos per profile</td><td>Up to 8 in the apps, up to 4 on the web form; stored at most 1280 px</td></tr>
       <tr><td class="k">Passwords</td><td>6 to 100 characters</td></tr>
@@ -1064,7 +1064,7 @@
     <div><dt>Audience</dt><dd>The communities a profile is shown to: its own, selected ones, or all. See 2.1.</dd></div>
     <div><dt>Client</dt><dd>A family (Wedbook Matrimony account) linked to an agent.</dd></div>
     <div><dt>Community</dt><dd>The caste a profile belongs to; agents work with a set of communities.</dd></div>
-    <div><dt>Contact request</dt><dd>An agent’s request to see another agent’s client’s on-request details; approved for 15 days.</dd></div>
+    <div><dt>Contact request</dt><dd>An agent’s request to see another agent’s client’s on-request details; approved for 3 days.</dd></div>
     <div><dt>Full access</dt><dd>A family whose account is active and whose profile is paid: they can open profiles and send interests.</dd></div>
     <div><dt>Gift code</dt><dd>A free code (WB-XXXXXX) from an agent that links, approves and publishes a family’s profile with no fee. See 2.7.</dd></div>
     <div><dt>Guest</dt><dd>A family account without full access; sees only teaser cards.</dd></div>
@@ -1087,7 +1087,7 @@
 
   <div class="end">
     <img src="../../app/assets/logo/logo_1024.png" alt=""><img src="../../customer_app/assets/logo/logo_1024.png" alt="">
-    <p style="margin-top:2mm">Wedbook — version 2.15 · Wedbook Agent 3.6.0 · Wedbook Matrimony 3.6.0 · 30 November 2026</p>
+    <p style="margin-top:2mm">Wedbook — version 2.16 · Wedbook Agent 3.7.0 · Wedbook Matrimony 3.7.0 · 15 December 2026</p>
   </div>
 </section>
 

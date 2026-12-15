@@ -362,7 +362,7 @@ CREATE TABLE contact_requests (
   requested_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   decided_by INT REFERENCES agents(id),
   decided_at TIMESTAMPTZ,
-  expires_at TIMESTAMPTZ  -- set to decided_at + interval '15 days' on approval
+  expires_at TIMESTAMPTZ  -- set to decided_at + CONTACT_ACCESS_DAYS on approval (3 days, SPEC §9.26)
 );
 CREATE INDEX idx_contact_requests_profile ON contact_requests(profile_id, requester_id, status);
 
@@ -418,7 +418,7 @@ CREATE TABLE shortlists (
 -- ===== Customer interests (SPEC §9.4) =====
 -- A customer marks "interested"; the target profile's uploader (or an admin)
 -- accepts or declines. Acceptance unlocks the on-request fields for the
--- customer for 15 days (access_expires_at) and auto-grants contact access to
+-- customer for CONTACT_ACCESS_DAYS (access_expires_at) and auto-grants contact access to
 -- the customer's agent (a contact_requests row, so the log stays complete).
 CREATE TABLE customer_interests (
   id SERIAL PRIMARY KEY,

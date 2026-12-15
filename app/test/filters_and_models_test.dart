@@ -605,6 +605,8 @@ void main() {
 
       expect(of('pending').statusLabel, 'Waiting for approval');
       expect(of('approved', daysLeft: 12).statusLabel, 'Approved · 12 days left');
+      expect(of('approved', daysLeft: 3).statusLabel, 'Approved · 3 days left');
+      expect(of('approved', daysLeft: 1).statusLabel, 'Approved · 1 day left');
       expect(of('revoked').statusLabel, 'Access revoked');
       expect(of('expired').statusLabel, 'Access expired');
     });

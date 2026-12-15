@@ -84,7 +84,7 @@ Replace the placeholder communities (Community A/B/C) with your real ones from
 
 - Agents see only profiles shown to their selected communities (a profile's own community, plus any its family added); new agents need admin activation.
 - Anyone can share/download profiles, but shares are always masked (no contacts, no uploader identity) and logged.
-- The "on request" details (contacts, parents, native and birth place, work place, siblings, family, property) unlock only via uploader/admin approval — a contact request for agents, an accepted *interest* for customers — valid 15 days, revocable.
+- The "on request" details (contacts, parents, native and birth place, work place, siblings, family, property) unlock only via uploader/admin approval — a contact request for agents, an accepted *interest* for customers — valid 3 days, revocable.
 - A family can switch off any detail except the main photo, age and gender; a switched-off detail behaves like an on-request one everywhere.
 - Agent codes and profile IDs are permanent and never reused; a profile ID is visible only to its own agent, admins and the owning customer.
 - A customer belongs to one agent, needs that agent's approval, and can change agent only with the current agent's approval.

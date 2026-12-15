@@ -22,7 +22,7 @@ HOW IT WORKS
 PRIVACY FIRST
 • Only the main photo (watermarked), age and gender are always shown.
 • You decide which other details others can see — name, date of birth, education, income, horoscope, extra photos and more.
-• Phone numbers, parents' and family details and native place are shared only after the other family's agent accepts your interest — and only for 15 days.
+• Phone numbers, parents' and family details and native place are shared only after the other family's agent accepts your interest — and only for 3 days.
 • Choose which communities your profile is shown to: your own, a few selected ones, or all.
 • Who manages a profile is never shown to other families.
 • Report or block any profile — blocked families stop seeing each other.
@@ -53,6 +53,9 @@ First release of Wedbook Matrimony on Google Play: mobile + password login with 
 
 ## Release notes (3.6.0)
 New Wedbook logo. Professions are now grouped under headings — pick yours from a tidy list, and filter by a whole heading or a single profession.
+
+## Release notes (3.7.0)
+Contact and family details now stay open for 3 days after the other family's agent accepts your interest.
 
 ## Graphics (in this folder)
 - App icon: `icon-512.png` (512×512)

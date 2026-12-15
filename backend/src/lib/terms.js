@@ -6,7 +6,7 @@
 //     the owner has not given yet print as marked blanks.
 // No config import here, so the PDF build runs without a .env.
 
-export const TERMS_UPDATED = '30 November 2026';
+export const TERMS_UPDATED = '15 December 2026';
 
 const rupees = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 
@@ -25,6 +25,7 @@ const rupees = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
  * @param {number} v.freeCommunities communities an agent gets free
  * @param {number} v.approvalClients live clients that make an agent approved
  * @param {number} v.giftCodes      free gift codes per agent
+ * @param {number} v.accessDays     days an approval opens the on-request details
  * @param {string} v.link           (path) → link HTML for the site's own pages
  */
 export function termsHtml(v) {
@@ -127,7 +128,7 @@ agreement between them, is a matter between the agent and the family.</p>
   chosen communities, or to all.</li>
   <li><b>On-request details</b> are shown to another family only after that family's interest has been accepted,
   and to another agent only after their contact request has been approved — by the profile's agent or an admin —
-  and only for <b>15 days</b>. The approver or an admin may end this access earlier.</li>
+  and only for <b>${v.accessDays} days</b>. The approver or an admin may end this access earlier.</li>
   <li><b>Agents</b> see the profiles shown to their communities (once approved). <b>Admins</b> can see all
   profiles to run the Service.</li>
   <li><b>Shares:</b> agents may share a profile as a link, a PDF or an image. Shares never contain on-request or
@@ -142,7 +143,7 @@ agreement between them, is a matter between the agent and the family.</p>
 <h2>8. Interests and contact requests</h2>
 <ul>
   <li>A family with a live profile can send an interest to another live profile. The other family's agent (or an
-  admin) accepts or declines it. When it is accepted, both families can see each other's on-request details for 15
+  admin) accepts or declines it. When it is accepted, both families can see each other's on-request details for ${v.accessDays}
   days.</li>
   <li>An agent can send a contact request for a profile; its agent or an admin approves or declines it.</li>
   <li>The Service has no chat. Calls, messages and meetings after an interest is accepted happen outside the

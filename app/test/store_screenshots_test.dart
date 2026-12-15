@@ -42,8 +42,16 @@ import 'package:matrimony_agents/ui/screens/profiles/profile_form_screen.dart';
 import 'package:matrimony_agents/ui/strings.dart';
 import 'package:matrimony_agents/ui/theme.dart';
 import 'package:matrimony_agents/ui/widgets/common.dart';
+import 'package:matrimony_agents/ui/screens/auth/choose_state_screen.dart';
+import 'package:matrimony_agents/ui/screens/auth/signup_screen.dart';
+import 'package:matrimony_agents/config.dart';
+import 'package:matrimony_agents/ui/screens/gift_codes_screen.dart';
+import 'package:matrimony_agents/ui/screens/settings_screen.dart';
+import 'package:matrimony_agents/state/profile_filters.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+part 'explainer_shots.dart';
 
 const _enabled = bool.fromEnvironment('SCREENSHOTS');
 
@@ -831,4 +839,6 @@ void main() {
     await tester.pumpAndSettle();
     await _capture(tester, '06_share.png');
   });
+
+  explainerShots();
 }

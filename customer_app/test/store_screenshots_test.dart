@@ -44,8 +44,20 @@ import 'package:gandharva/ui/screens/home_shell.dart';
 import 'package:gandharva/ui/screens/my_profile/privacy_screen.dart';
 import 'package:gandharva/ui/theme.dart';
 import 'package:gandharva/ui/widgets/common.dart';
+import 'package:gandharva/config.dart';
+import 'package:gandharva/ui/screens/agent/change_agent_screen.dart';
+import 'package:gandharva/ui/screens/auth/otp_screen.dart';
+import 'package:gandharva/ui/screens/auth/phone_screen.dart';
+import 'package:gandharva/ui/screens/browse/profile_card.dart';
+import 'package:gandharva/ui/screens/my_profile/profile_form_screen.dart';
+import 'package:gandharva/ui/screens/publish/gift_code_form.dart';
+import 'package:gandharva/ui/screens/publish/publish_screen.dart';
+import 'package:gandharva/ui/strings.dart';
+import 'package:gandharva/ui/widgets/step_header.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+part 'explainer_shots.dart';
 
 const _enabled = bool.fromEnvironment('SCREENSHOTS');
 
@@ -919,4 +931,6 @@ void main() {
       debugDisableShadows = true;
     }
   }, skip: !_enabled);
+
+  explainerShots();
 }

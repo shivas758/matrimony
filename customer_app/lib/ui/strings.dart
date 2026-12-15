@@ -1,3 +1,5 @@
+import '../config.dart';
+
 /// All user-facing text in one place so Telugu/Hindi can be added later
 /// without touching screens (SPEC §9.11 — "Strings live in
 /// customer_app/lib/ui/strings.dart"). Warm, simple words — no jargon.
@@ -141,7 +143,7 @@ class S {
   static String changeAgentPending(String name) => 'Waiting for approval to move to $name';
   static const logout = 'Logout';
   static const logoutConfirm = 'You can log in again with your mobile number and password.';
-  static const version = 'v3.6.0';
+  static const version = 'v3.7.0';
   static const accountStatus = 'Account';
 
   // ---- customer statuses
@@ -248,7 +250,7 @@ class S {
       'The other family stopped sharing their details. You can express interest again.';
   static const expiredTitle = 'Sharing period is over';
   static const expiredBody =
-      'The shared details are hidden again after 15 days. You can express interest again.';
+      'The shared details are hidden again after ${AppConfig.accessDays} days. You can express interest again.';
   static const expressAgain = 'Express interest again';
   // A profile whose family switched some details off (SPEC §9.18 D).
   static const someDetailsHidden =

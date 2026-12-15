@@ -40,7 +40,7 @@ Admins can add/edit/deactivate master rows from the admin screens. Seed data is 
 
 **profile_photos**: id, profile_id, file_path, is_primary, sort_order.
 
-**contact_requests**: id, profile_id, requester_id, status ('pending'|'approved'|'rejected'|'revoked'|'expired'), requested_at, decided_by, decided_at, expires_at (decided_at + 15 days on approval), note.
+**contact_requests**: id, profile_id, requester_id, status ('pending'|'approved'|'rejected'|'revoked'|'expired'), requested_at, decided_by, decided_at, expires_at (decided_at + `CONTACT_ACCESS_DAYS` on approval: 3 days since v2.16, §9.26), note.
 A requester has active access iff a row exists with status='approved' AND expires_at > now(). Expiry check happens at read time (plus a daily job may flip status to 'expired' for tidiness).
 
 **hold_requests**: id, profile_id, requester_id, status ('pending'|'approved'|'rejected'|'cancelled'|'released'), note, requested_at, decided_by, decided_at, released_by, released_at.
@@ -285,7 +285,7 @@ person, and a later Gandharva login still requires the OTP.
 - Customer marks interest: `POST /customer/profiles/:id/interest {note?}` → `201 {interest}`; `409 already_pending` / `409 already_accepted`; `400 own_profile`.
 - Withdraw a pending one: `POST /customer/interests/:id/withdraw`.
 - Who decides: the target profile's **uploader** or an **admin**: `POST /interests/:id/accept | /decline`; `POST /interests/:id/revoke` (accepted → revoked, access ends now; uploader/admin).
-- **Accept** sets `access_expires_at = now() + CONTACT_ACCESS_DAYS` (15). While it is in the future the customer's `GET /customer/profiles/:id` includes the on-request fields (§3.2) and `interest.days_left`. Accepting also **auto-grants contact access to the customer's agent**: an approved `contact_requests` row (requester = customer's agent, decided_by = the accepting agent, note `via interest #<id>`, same expiry) is inserted unless the agent already has a live one (a pending one is approved instead). Every acceptance is therefore in the contact log (CLAUDE.md rule 5).
+- **Accept** sets `access_expires_at = now() + CONTACT_ACCESS_DAYS` (3 since v2.16, §9.26; 15 before). While it is in the future the customer's `GET /customer/profiles/:id` includes the on-request fields (§3.2) and `interest.days_left`. Accepting also **auto-grants contact access to the customer's agent**: an approved `contact_requests` row (requester = customer's agent, decided_by = the accepting agent, note `via interest #<id>`, same expiry) is inserted unless the agent already has a live one (a pending one is approved instead). Every acceptance is therefore in the contact log (CLAUDE.md rule 5).
 - Both agents can reach each other: interest rows returned to agents carry `customer` (name, phone only for the customer's own agent/admin), `customer_profile` (id, name, gender, age, community, photo) and, for the uploader, `customer_agent` {id, full_name, agency_name, phone}; for the customer's own agent they carry `target_agent` {id, full_name, agency_name, phone} (the uploader). This is the one place uploader identity is shown to another agent, and only between the two agents whose clients are involved.
 - Visibility side-effect: while an interest is `pending` or `accepted`, the interested customer's own profile becomes visible to the target profile's uploader (extra branch in `visibilityClause`), even outside the uploader's communities — they need to see who is asking. Their contact access to it still follows the normal rules.
 
@@ -532,7 +532,7 @@ items `{type, group ('action'|'update'), id, title, body, at, profile_id?, my_pr
 | type | group | when | taps to |
 |---|---|---|---|
 | `payment_due` | action | one per unpaid profile of mine | that profile of mine (Pay) |
-| `interest_expiring` | action | my accepted interest ends within 3 days | that profile |
+| `interest_expiring` | action | my accepted interest ends within 1 day (§9.26; 3 days before v2.16) | that profile |
 | `account_approved` | update | `approved_at` | My profiles |
 | `account_rejected` | update | status rejected (`updated_at`) | Get started (pick another agent) |
 | `interest_accepted` / `interest_declined` / `interest_revoked` | update | my interest decided | that profile |
@@ -794,7 +794,7 @@ The list is served by the API — `GET /masters` adds `privacy_fields: [{key, la
   toggles (everything shown until the customer or agent changes it).
 - **A switched-off detail is "on request"**: it is revealed exactly when the §9.8 on-request block
   is — to the uploader, admins, an agent with an unexpired approved contact request, the owning
-  customer, and a customer whose interest is accepted and unexpired (15 days). For everyone else
+  customer, and a customer whose interest is accepted and unexpired (3 days, §9.26). For everyone else
   the value is `null` (`[]` for lists, `false` for `is_nri`), and:
   - `full_name` becomes the neutral label **`Profile <id>`** (the numeric profile id — never the
     ID of §C) so every screen still has something to show;
@@ -1664,7 +1664,7 @@ wording.
   for both apps and the website, covering everything the apps do today (accounts and OTP,
   passwords, agents' communities and codes, approval at 10 live clients, gift codes, the ₹150 fee
   and ₹1000 extra communities by UPI with admin verification, privacy toggles and on-request
-  details, interests and contact requests with 15-day access, masked shares, report / block,
+  details, interests and contact requests with 3-day access, masked shares, report / block,
   suspension, account deletion, data protection). Business name, address, email, grievance officer
   and the court city are **marked blanks** (owner's choice) — fill them in and regenerate.
   The website `/terms` page carries the same terms.
@@ -1677,6 +1677,25 @@ wording.
 - The website's pricing, refund, shipping and about pages now describe the configured payment method
   (UPI + verification in production; the Razorpay wording only when `PAYMENT_PROVIDER=razorpay`) and
   agents as approved at 10 live clients (§9.23 A) instead of by an admin.
+
+### 9.26 Contact details open for 3 days (v2.16)
+
+Owner's change of 2026-12-15. Apps: **Wedbook Agent 3.7.0+19**, **Wedbook Matrimony 3.7.0+14**. No
+migration.
+
+- An approved **contact request** (agents) and an accepted **interest** (families, and the access it
+  gives their agent) open the on-request and switched-off details for **3 days** instead of 15.
+  `CONTACT_ACCESS_DAYS` still overrides the default, which is now 3.
+- **Access already given is not shortened** (owner's choice): rows approved before the update keep
+  their stored `expires_at` / `access_expires_at`.
+- The families' reminder `interest_expiring` ("Shared details ending soon") appears when **1 day or
+  less** is left (it was 3 — with a 3-day window it would show at once). The days-left chips turn
+  orange at 1 day.
+- Every text that names the period says 3 days: both apps, the website (home, privacy, terms), the
+  Terms and guide PDFs, the Play listings and the explainer videos. Website and terms read it from
+  the server setting.
+- The explainer videos (`store/explainer/`) no longer mention prices; they say the apps are free to
+  download on Google Play, and that a profile with an agent's gift code goes live at once.
 
 ## 8. Explicit v2 (do NOT build now)
 iOS build, Telugu/Hindi UI, horoscope matching/compatibility scores, in-app chat, AI import of old WhatsApp chat exports, OTP providers other than mock / msg91 / firebase (§9.19).

@@ -364,7 +364,7 @@ async function main() {
     (await api('POST', `/api/profiles/${PID}/contact-request`, B, {})).status,
   );
 
-  step('9. Uploader approves — 15-day window');
+  step('9. Uploader approves — 3-day window (SPEC §9.26)');
   const inbox = await api('GET', '/api/contact-requests?box=inbox', A);
   check('request is in A inbox', 1, inbox.body.contact_requests.filter((r) => r.id === CR_ID).length);
   check('inbox shows who is asking', 'Agent C', inbox.body.contact_requests.find((r) => r.id === CR_ID)?.requester?.full_name);
@@ -374,7 +374,7 @@ async function main() {
   check('unrelated agent cannot approve', 403, (await api('POST', `/api/contact-requests/${CR_ID}/approve`, B)).status);
   const approved = await api('POST', `/api/contact-requests/${CR_ID}/approve`, A);
   check('approve 200', 200, approved.status);
-  check('days_left is 15', 15, approved.body.contact_request.days_left);
+  check('days_left is 3', 3, approved.body.contact_request.days_left);
   const cAfter = await api('GET', `/api/profiles/${PID}`, C);
   check('C now sees contact_phone', '9876543210', cAfter.body.profile.contact_phone);
   check('C now sees contact_name', 'Ramesh Kumar', cAfter.body.profile.contact_name);
@@ -1395,7 +1395,7 @@ async function main() {
   check('unknown photo 404', 404, (await raw(`${BASE}/api/customer/photos/999999999`, { token: K1 })).status);
 
   // ---------------------------------------------------------------- interests
-  step('32. Interests (SPEC §9.4): mark → both agents see each other → accept unlocks for 15 days → revoke / decline / withdraw');
+  step('32. Interests (SPEC §9.4): mark → both agents see each other → accept unlocks for 3 days → revoke / decline / withdraw');
   const A_ID = aRow.id;
   // K1's profile is in community A. B (community B only) cannot see it yet…
   check('B cannot see the customer\'s profile before any interest', 404, (await api('GET', `/api/profiles/${K1PID}`, B)).status);
@@ -1475,19 +1475,21 @@ async function main() {
   const accepted = await api('POST', `/api/interests/${INT_ID}/accept`, A);
   check('uploader accepts 200', 200, accepted.status);
   check('interest accepted', 'accepted', accepted.body?.interest?.status);
-  check('days_left 15', 15, accepted.body?.interest?.days_left);
+  check('days_left 3', 3, accepted.body?.interest?.days_left);
   assertTrue('access_expires_at set', Boolean(accepted.body?.interest?.access_expires_at));
   check('accept twice 409 wrong_status', 'wrong_status', (await api('POST', `/api/interests/${INT_ID}/accept`, A)).body?.error);
   const kUnlocked = (await api('GET', `/api/customer/profiles/${PID}`, K1)).body?.profile;
   check('customer now has contact_access granted', 'granted', kUnlocked?.contact_access);
-  check('customer sees interest.days_left 15', 15, kUnlocked?.interest?.days_left);
+  check('customer sees interest.days_left 3', 3, kUnlocked?.interest?.days_left);
   check('customer sees interest.status accepted', 'accepted', kUnlocked?.interest?.status);
   check('customer sees contact_phone', '9876543210', kUnlocked?.contact_phone);
   check('customer sees the native place', 'Hyderabad', kUnlocked?.city);
   check('customer sees family_details', 'Father is a retired teacher.', kUnlocked?.family_details);
   check('customer still never sees uploaded_by', false, 'uploaded_by' in (kUnlocked || {}));
   check('browse row interest_status accepted', 'accepted', (await api('GET', `/api/customer/profiles?q=Priya%20Kumari&limit=100`, K1)).body.profiles.find((x) => x.id === PID)?.interest_status);
-  check('my interests row days_left 15', 15, (await api('GET', '/api/customer/interests', K1)).body?.interests?.find((i) => i.id === INT_ID)?.days_left);
+  check('my interests row days_left 3', 3, (await api('GET', '/api/customer/interests', K1)).body?.interests?.find((i) => i.id === INT_ID)?.days_left);
+  // The "ending soon" reminder is for the last day, not for a fresh approval (SPEC §9.26).
+  check('no ending-soon reminder right after the approval', false, Boolean((await api('GET', '/api/customer/notifications', K1)).body?.items?.some((n) => n.type === 'interest_expiring')));
   const reMark = await api('POST', `/api/customer/profiles/${PID}/interest`, K1, {});
   check('re-marking while accepted 409', 409, reMark.status);
   check('error code already_accepted', 'already_accepted', reMark.body?.error);
@@ -1500,7 +1502,7 @@ async function main() {
   const cSentRow = (await api('GET', '/api/contact-requests?box=sent', C)).body?.contact_requests?.find((r) => r.profile_id === PID && r.status === 'approved');
   assertTrue('C\'s sent box shows the approved row', Boolean(cSentRow));
   assertTrue('… noted "via interest #id"', (cSentRow?.note || '').includes(`via interest #${INT_ID}`), cSentRow?.note);
-  check('… days_left 15', 15, cSentRow?.days_left);
+  check('… days_left 3', 3, cSentRow?.days_left);
   check('A\'s inbox has no pending request left for Priya', 0, (await api('GET', '/api/contact-requests?box=inbox&status=pending', A)).body?.contact_requests?.filter((r) => r.profile_id === PID).length);
   const cNotifDecided = (await api('GET', '/api/notifications', C)).body;
   assertTrue('customer\'s agent notified: interest_decided', cNotifDecided?.items?.some((i) => i.type === 'interest_decided' && i.id === INT_ID));
@@ -1567,7 +1569,7 @@ async function main() {
   const kUnlocked2 = (await api('GET', `/api/customer/profiles/${SBID}`, K1)).body?.profile;
   check('customer unlocked: native place', 'Ongole', kUnlocked2?.city);
   check('customer unlocked: siblings count', 2, kUnlocked2?.siblings_count);
-  check('customer unlocked: days_left 15', 15, kUnlocked2?.interest?.days_left);
+  check('customer unlocked: days_left 3', 3, kUnlocked2?.interest?.days_left);
   const cGranted2 = (await api('GET', `/api/profiles/${SBID}`, C)).body?.profile;
   check('customer\'s agent auto-granted on B\'s bride', 'granted', cGranted2?.contact_access);
   check('… is_mine false', false, cGranted2?.is_mine);
@@ -1575,7 +1577,7 @@ async function main() {
   const cSent2 = (await api('GET', '/api/contact-requests?box=sent&status=approved', C)).body?.contact_requests?.find((r) => r.profile_id === SBID);
   assertTrue('an approved contact_requests row was inserted for C', Boolean(cSent2));
   assertTrue('… noted via interest', (cSent2?.note || '').includes(`via interest #${INT2_ID}`), cSent2?.note);
-  check('… days_left 15', 15, cSent2?.days_left);
+  check('… days_left 3', 3, cSent2?.days_left);
   const contactLog = (await api('GET', `/api/admin/logs/contacts?profile_id=${SBID}`, ADMIN)).body?.logs?.find((l) => l.requester_id === C_ID);
   assertTrue('the acceptance is in the admin contact log (rule 5)', Boolean(contactLog));
   check('… decided by the accepting agent', 'Agent B', contactLog?.decided_by_name);

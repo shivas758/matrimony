@@ -130,7 +130,7 @@ class ClientsService {
   }
 
   /// Uploader or admin only. Accepting shares the on-request details with the
-  /// customer for 15 days and grants their agent contact access (SPEC §9.4).
+  /// customer for 3 days and grants their agent contact access (SPEC §9.4).
   Future<Interest> acceptInterest(int id) => _interestAction(id, 'accept');
   Future<Interest> declineInterest(int id) => _interestAction(id, 'decline');
   Future<Interest> revokeInterest(int id) => _interestAction(id, 'revoke');

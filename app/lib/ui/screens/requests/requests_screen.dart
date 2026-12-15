@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../config.dart';
 import '../../../models/contact_request.dart';
 import '../../../models/hold_request.dart';
 import '../../../services/api_client.dart';
@@ -138,7 +139,7 @@ class _RequestListState extends State<_RequestList> with AutomaticKeepAliveClien
       });
       context.read<AuthState>().refreshNotifications();
       showSnack(context, switch (action) {
-        'approve' => 'Approved — access valid for ${updated.daysLeft ?? 15} days',
+        'approve' => S.accessValidFor(updated.daysLeft ?? AppConfig.contactAccessDays),
         'reject' => 'Request rejected',
         _ => 'Access revoked',
       });

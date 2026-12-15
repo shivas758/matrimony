@@ -175,7 +175,7 @@ siteRouter.get('/', send('/', 'Home', () => `
     <h2 style="margin-top:0">Your privacy</h2>
     <p>Everyone sees only your main photo (watermarked), age and gender, plus the details you choose to show.
     Phone numbers, family and native-place details are shared only after your agent accepts an interest,
-    and only for 15 days.</p>
+    and only for ${config.contactAccessDays} days.</p>
     <p><a href="/privacy">Privacy policy</a></p>
   </section>
 </div>`));
@@ -254,6 +254,7 @@ siteRouter.get('/terms', send('/terms', 'Terms & Conditions', () => {
     freeCommunities: config.communities.freeLimit,
     approvalClients: config.agents.approvalClients,
     giftCodes: config.agents.giftCodesPerAgent,
+    accessDays: config.contactAccessDays,
     link: (href, label) => `<a href="${href}">${label}</a>`,
   })}
 </section>`;
@@ -289,7 +290,7 @@ const POLICY = {
       <li><b>Everyone browsing</b> sees only your main photo (watermarked), age and gender, plus the details you choose
       to show in <i>Privacy settings</i>.</li>
       <li><b>Phone numbers, parents' and family details, native place, exact work place and property</b> are shown to
-      another family only after your agent accepts their interest, and only for 15 days.</li>
+      another family only after your agent accepts their interest, and only for ${config.contactAccessDays} days.</li>
       <li>Your profile is shown only to the communities you choose.</li>
       <li><b>Your agent</b> and our <b>admins</b> see your full profile to manage it. Other families never learn which
       agent manages your profile, and your profile ID is shown only to you, your agent and our admins.</li>
@@ -320,7 +321,7 @@ const POLICY = {
     <ul>
       <li><b>Other agents</b> see profiles shown to their communities — but phone numbers, parents' and family details,
       native place, exact work place and property only after the profile's own agent approves a contact request, and
-      only for 15 days. Details a family has switched off stay hidden the same way.</li>
+      only for ${config.contactAccessDays} days. Details a family has switched off stay hidden the same way.</li>
       <li><b>Families</b> using Wedbook Matrimony never see which agent manages a profile. When two agents handle an
       interest, they see each other's name, agency, phone and agent code so they can talk.</li>
       <li><b>Shared links, PDFs and photo cards</b> never contain contact details, the uploading agent or the profile ID.</li>
@@ -376,7 +377,7 @@ function privacyPolicy(key) {
     <li>Account and profile data: while your account exists.</li>
     <li>After you ask us to delete your account and we confirm it is you: deleted within <b>7 days</b>, and removed from
     our backups within a further <b>14 days</b>.</li>
-    <li>One-time codes: stored only as a one-way hash and valid for 5 minutes. Contact approvals end after 15 days.</li>
+    <li>One-time codes: stored only as a one-way hash and valid for 5 minutes. Contact approvals end after ${config.contactAccessDays} days.</li>
     <li>Payment records (amount, date, reference): as long as Indian tax and accounting laws require.</li>
     <li>Technical logs: for a limited time, for security.</li>
   </ul>
