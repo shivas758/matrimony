@@ -2,7 +2,7 @@ name: gandharva
 description: "Wedbook Matrimony (formerly MILI; internal code name Gandharva) — the customers' app of the Wedbook matrimony network."
 publish_to: 'none'
 
-version: 3.7.0+14
+version: 3.8.0+15
 
 environment:
   sdk: ^3.11.3

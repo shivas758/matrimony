@@ -427,7 +427,8 @@ void main() {
     });
 
     for (final play in [true, false]) {
-      testWidgets('signup hint, play=$play', (tester) async {
+      // Since v3.8 both builds pay extra communities with PhonePe (SPEC §9.27 C).
+      testWidgets('signup hint, play=$play: the same price in both builds', (tester) async {
         _phone(tester);
         final w = _World(play: play);
         await tester.pumpWidget(w.app(const SignupScreen()));
@@ -437,20 +438,11 @@ void main() {
         await tester.enterText(find.widgetWithText(TextFormField, S.otpCode), '123456');
         await _tap(tester, _button(S.verifyOtp));
 
-        expect(
-          find.text(
-            play ? 'Up to 3 now — the admin can add more later' : S.signupCommunitiesLimit(3, 1000),
-          ),
-          findsOneWidget,
-        );
+        expect(find.text('Up to 3 now — you can add more later (₹1000 each)'), findsOneWidget);
         for (final c in ['Reddy', 'Kamma', 'Kapu', 'Brahmin']) {
           await _tap(tester, find.widgetWithText(FilterChip, c));
         }
-        expect(
-          find.text(play ? S.playTooManyCommunities(3) : S.tooManyCommunities(3, 1000)),
-          findsOneWidget,
-        );
-        if (play) expect(find.textContaining('₹'), findsNothing);
+        expect(find.text(S.tooManyCommunities(3, 1000)), findsOneWidget);
       });
     }
   });

@@ -1,8 +1,8 @@
 /// Filter state for Browse (SPEC §9.11 Gandharva 3 / §9.12) — the agent
 /// list's filters minus `mine` / `status`. [gender] is the Bride / Groom
-/// toggle: null = let the server decide (the opposite of my first paid
-/// profile with full access; everyone for guests). Serialises to query
-/// params for GET /customer/profiles.
+/// toggle: null = both. Once I have a profile the server shows only the
+/// other gender whatever is sent (SPEC §9.27 F). Serialises to query params
+/// for GET /customer/profiles.
 class BrowseFilters {
   const BrowseFilters({
     this.ageMin = defaultAgeMin,

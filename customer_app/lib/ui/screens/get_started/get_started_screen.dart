@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../../config.dart';
 import '../../../models/customer.dart';
+import '../../../models/payment.dart';
 import '../../../models/profile.dart';
 import '../../../services/api_client.dart';
 import '../../../services/payment_service.dart';
@@ -129,10 +130,11 @@ class _GetStartedScreenState extends State<GetStartedScreen> {
     final next = done.indexOf(false); // -1 when everything is done
     final mine = customer.profiles.isEmpty ? null : customer.profiles.first;
     final unpaid = customer.firstUnpaid;
-    // The Play build offers no UPI / Razorpay: no Pay button, no UPI states (SPEC §9.20 G).
+    // The Play build offers PhonePe but no UPI / Razorpay: with those no Pay
+    // button, no UPI states (SPEC §9.20 G, §9.27 G).
     final payable = Provider.of<PaymentService>(context, listen: false).offersPayment(customer.paymentProvider);
     // A UPI fee being verified / not verified (SPEC §9.20 B).
-    final upi = payable ? unpaid?.payment : null;
+    final upi = payable ? shownUpiState(unpaid?.payment, customer.paymentProvider) : null;
     final upiSubmitted = upi?.isSubmitted == true;
     final upiRejected = upi?.isRejected == true;
     final theme = Theme.of(context);

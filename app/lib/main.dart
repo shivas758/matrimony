@@ -133,6 +133,8 @@ class _MediatorAppState extends State<MediatorApp> {
         Provider<MyAccountService>(create: (_) => MyAccountService(api)),
         // Opens upi://pay links, the deletion page and tel: (SPEC §9.20) — a seam for tests.
         Provider<LinkLauncher>(create: (_) => const ExternalLinkLauncher()),
+        // Opens PhonePe's checkout page in a Custom Tab (SPEC §9.27) — a seam for tests.
+        Provider<CheckoutLauncher>(create: (_) => const InAppCheckoutLauncher()),
         ChangeNotifierProvider<MastersState>(create: (_) => MastersState(profileService)),
         ChangeNotifierProvider<ProfilesState>(create: (_) => ProfilesState(profileService)),
         ChangeNotifierProvider<AuthState>(

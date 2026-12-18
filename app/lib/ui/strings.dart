@@ -227,6 +227,11 @@ class S {
   static const requestCommunityNote =
       'An admin has to approve this before you can see those profiles.';
 
+  /// A paid community paid with PhonePe needs no admin (SPEC §9.27 C).
+  static const requestCommunityNotePhonepe =
+      'You pay the one-time fee with PhonePe — the community is added as soon as the payment '
+      'is confirmed.';
+
   // ---- Mediator fields (religion, languages, food, siblings)
   static const religion = 'Religion';
   static const motherTongue = 'Mother tongue';
@@ -686,6 +691,7 @@ class S {
   static const statusToVerify = 'to verify';
   static const statusPaid = 'paid';
   static const statusRejected = 'rejected';
+  static const statusFailed = 'failed';
   static const statusRefundDue = 'refund due';
   static const statusAwaitingPayment = 'awaiting payment';
 
@@ -702,17 +708,59 @@ class S {
     return 'Fee ₹$fee · $state';
   }
 
-  // ---- v3.2 Play Store build: no non-Google payment (SPEC §9.20 G)
+  // ---- v3.2 Play Store build: no UPI payment (SPEC §9.20 G). Since v3.8 a
+  // Play build pays with PhonePe; these show only while the server takes UPI.
   static const playNoExtraCommunityPayment =
       "Extra communities can't be paid in this version yet — the admin can add them for you.";
   static const onlinePaymentUnavailable = "Online payment isn't available in this version yet";
-  static String playSignupCommunitiesLimit(int limit) =>
-      'Up to $limit now — the admin can add more later';
-  static String playTooManyCommunities(int limit) =>
-      'Choose up to $limit communities — the admin can add more later';
   static String playFreeCommunitiesNote(int freeLimit) =>
       'The first $freeLimit communities are free; the admin can add more for you.';
   static const ok = 'OK';
+
+  // ---- v3.8 PhonePe payment gateway (SPEC §9.27): extra communities
+  static String extraCommunityFeeBodyPhonepe(int freeLimit) =>
+      'Your first $freeLimit communities are free. After you send the request, pay securely '
+      'with PhonePe — the community is added as soon as the payment is confirmed.';
+
+  /// "One-time fee ₹1000 for Brahmin"
+  static String communityFeeTitle(String community, int fee) =>
+      'One-time fee ₹$fee for $community';
+  static const phonepeSecure =
+      'Secure payment by PhonePe — UPI, debit / credit card or net banking';
+  static const phonepeTestMode = 'PhonePe test mode — no real money is charged';
+  static String payWithPhonepe(int amount) => 'Pay ₹$amount with PhonePe';
+  static const payWithPhonepeShort = 'Pay with PhonePe';
+  static const phonepeCannotOpen = "Couldn't open PhonePe's payment page — please try again.";
+  static const phonepeWaiting = 'Finish paying on PhonePe';
+  static const phonepeWaitingBody =
+      "Pay on PhonePe's page, then close it (✕) to come back here — we check the payment "
+      'at once.';
+  static const checkPayment = "I've paid — check now";
+  static const phonepeChecking = 'Checking your payment with PhonePe…';
+  static const phonepeNotConfirmed = 'Payment not confirmed yet';
+  static const phonepeNotConfirmedBody =
+      'If you paid, it is confirmed within a few minutes — check again in a little while. '
+      "If you didn't finish paying, pay with PhonePe again.";
+  static const phonepeFailed = 'Payment did not go through';
+  static const phonepeFailedBody =
+      'PhonePe did not complete this payment. You can try again.';
+  static const tryAgain = 'Try again';
+  static const paymentReceived = 'Payment received';
+
+  /// "Brahmin is added to your communities"
+  static String communityAdded(String community) => '$community is added to your communities';
+  static const notPaidYetPhonepe = 'not paid yet — pay to add it';
+  static const phonepeFailedShort = 'Payment did not go through — try again';
+  static const paidAddingCommunity = 'Paid — the community is being added';
+
+  // ---- v3.8 admin: PhonePe rows in Payments (SPEC §9.27 D)
+  static const providerPhonepe = 'PhonePe';
+  static const testChip = 'TEST';
+  static const phonepeTestPaymentNote = 'PhonePe test keys — no real money moved';
+  static const phonepeOrderId = 'Order ID';
+  static const phonepeTransactionId = 'PhonePe transaction ID';
+  static const paidOn = 'Paid';
+  static const filterRefundDue = 'Refund due';
 
   // ---- v3.2 delete my account (SPEC §9.20 F)
   static const deleteMyAccount = 'Delete my account';

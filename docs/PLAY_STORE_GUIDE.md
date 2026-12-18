@@ -80,7 +80,7 @@ Left menu: **Policy and programs → App content** (also reachable from the Dash
 | Public sharing of nudity? | No |
 | Public sharing of real-world graphic violence? | No |
 | Shares the user's current and precise location? | No |
-| Users can purchase digital goods? | No (until Google Play Billing is added — then Yes) |
+| Users can purchase digital goods? | Yes since 3.8.0 (₹150 registration fee / ₹1000 extra community through PhonePe, SPEC §9.27) |
 | Ability to block users or user-generated content? | **Yes** (⋮ → Block, from version 3.3.0) |
 | Ability to report users or user-generated content? | **Yes** (⋮ → Report profile, from version 3.3.0) |
 | Chat moderation? | No (there is no chat) |
@@ -98,8 +98,8 @@ Left menu: **Policy and programs → App content** (also reachable from the Dash
      profile photos and details are seen by other members); for Wedbook Agent **Yes** (agents
      share profiles and requests).
    - "Shares the user's current physical location?" → **No**.
-   - "Allows users to purchase digital goods?" → **No** for this first version (there is no
-     in-app payment in the Play version yet — change this when Google Play Billing is added).
+   - "Allows users to purchase digital goods?" → **Yes** from 3.8.0 (the registration fee and the
+     agents' extra community are paid in the app through PhonePe). Version 3.7.0 and older: No.
 3. **Save** → **Next** → **Submit**. A rating is shown immediately.
 
 ### 2.5 Target audience and content
@@ -224,9 +224,13 @@ Left menu: **Test and release → Testing → Closed testing**.
    honest answers are fine.
 3. **Submit**. Google replies within about 7 days.
 
-**Before this step, Google Play Billing must be added** to both apps (the Play version has no
-online payment today because Play allows only Google's billing for in-app features). Tell me when
-your **Payments profile** is set up (*Setup → Payments profile*) and I'll add it.
+**Payments in the Play version (owner's decision, 2026-12-18):** from 3.8.0 the Play builds take the
+₹150 fee and the ₹1000 extra community through **PhonePe** (SPEC §9.27), like the WhatsApp APKs.
+Google Play's payments policy expects **Google Play Billing** (or, in India, Google's *user choice
+billing* programme) for in-app features — Google removed matrimony apps over this in 2024 — so a
+review may reject an update or the app over it. If that happens: either add Google Play Billing /
+enrol in user choice billing, or build the Play version without payment again (families use gift
+codes or pay their agent in cash).
 
 ---
 

@@ -14,11 +14,13 @@ import 'filter_sheet.dart';
 import 'profile_card.dart';
 import 'profile_detail_screen.dart';
 
-/// Browse (SPEC §9.11 Gandharva 3 / §9.12): the Bride / Groom toggle, the
-/// filter sheet, infinite scroll and pull-to-refresh. Guest access: a banner
-/// with *Get started*, locked teaser cards (tap → Get started), every filter
-/// but no name search (SPEC §9.13). Full access: profiles in my agent's
-/// communities, search by name, cards → detail. [HomeShell] mounts it.
+/// Browse (SPEC §9.11 Gandharva 3 / §9.12): the Bride / Groom toggle (once
+/// the family has added its profile, only the other gender — a label, no
+/// toggle, SPEC §9.27 F), the filter sheet, infinite scroll and
+/// pull-to-refresh. Guest access: a banner with *Get started*, locked teaser
+/// cards (tap → Get started), every filter but no name search (SPEC §9.13).
+/// Full access: profiles in my agent's communities, search by name, cards →
+/// detail. [HomeShell] mounts it.
 class BrowseScreen extends StatefulWidget {
   const BrowseScreen({super.key});
 
@@ -130,6 +132,8 @@ class _BrowseScreenState extends State<BrowseScreen> {
             // Name search is ignored for guests (SPEC §9.12) — hide it.
             showSearch: !guest,
             gender: state.filters.gender,
+            // My profile is added: only the other gender, no choice (SPEC §9.27 F).
+            genderLocked: state.genderLocked,
             onGender: (g) => context.read<BrowseState>().setGender(g),
             onChanged: context.read<BrowseState>().setSearch,
             onClear: () {
@@ -224,13 +228,15 @@ class _BrowseScreenState extends State<BrowseScreen> {
 }
 
 /// Search field (full access only) + the Filters button with its
-/// active-count badge, and the Bride / Groom toggle.
+/// active-count badge, and the Bride / Groom toggle — or, once the family
+/// has added its profile, "Showing brides" / "Showing grooms" (SPEC §9.27 F).
 class _SearchBar extends StatelessWidget {
   const _SearchBar({
     required this.controller,
     required this.activeCount,
     required this.showSearch,
     required this.gender,
+    required this.genderLocked,
     required this.onGender,
     required this.onChanged,
     required this.onClear,
@@ -243,6 +249,9 @@ class _SearchBar extends StatelessWidget {
 
   /// 'bride' | 'groom' | null (both, or the server's default).
   final String? gender;
+
+  /// Only [gender] is shown — a label instead of the toggle.
+  final bool genderLocked;
   final ValueChanged<String?> onGender;
   final ValueChanged<String> onChanged;
   final VoidCallback onClear;
@@ -250,18 +259,31 @@ class _SearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final genderChips = Wrap(
-      spacing: 8,
-      children: [
-        for (final (value, label) in const [('bride', S.bride), ('groom', S.groom)])
-          ChoiceChip(
-            label: Text(label),
-            selected: gender == value,
-            // Tapping the selected one again shows both.
-            onSelected: (on) => onGender(on ? value : null),
-          ),
-      ],
-    );
+    final Widget genderChips;
+    if (genderLocked && gender != null) {
+      genderChips = Align(
+        alignment: Alignment.centerLeft,
+        child: StatusChip(
+          key: const ValueKey('browse-gender-locked'),
+          label: S.showingGender(gender!),
+          color: AppColors.wine,
+          icon: Icons.favorite_rounded,
+        ),
+      );
+    } else {
+      genderChips = Wrap(
+        spacing: 8,
+        children: [
+          for (final (value, label) in const [('bride', S.bride), ('groom', S.groom)])
+            ChoiceChip(
+              label: Text(label),
+              selected: gender == value,
+              // Tapping the selected one again shows both.
+              onSelected: (on) => onGender(on ? value : null),
+            ),
+        ],
+      );
+    }
     final filtersButton = Badge(
       isLabelVisible: activeCount > 0,
       label: Text('$activeCount'),

@@ -24,9 +24,12 @@ class RazorpayAttempt {
 /// - `upi` (SPEC §9.20 B): the profile's open UPI payment ([openUpi]) — pay
 ///   to the UPI ID shown, then [submitUtr]; an admin verifies it. Never
 ///   [confirm]ed.
+/// - `phonepe` (SPEC §9.27 B): the profile's payable PhonePe order
+///   ([openPhonepe]) → its checkout page in an in-app browser tab → back in
+///   the app, [confirmPhonepe] asks the server, which asks PhonePe.
 ///
-/// The Play build ([playStore], SPEC §9.20 G) offers neither UPI nor
-/// Razorpay — only Google Play Billing is allowed there; `mock` stays for dev.
+/// The Play build ([playStore]) offers PhonePe (the owner's decision, SPEC
+/// §9.27 G) but neither UPI nor Razorpay (SPEC §9.20 G); `mock` stays for dev.
 class PaymentService {
   PaymentService(this._api, {this.playStore = kPlayStore});
 
@@ -35,10 +38,10 @@ class PaymentService {
   /// This is the Google Play build — defaults to [kPlayStore]; tests flip it.
   final bool playStore;
 
-  /// Providers a build can complete in-app: mock always; razorpay and upi
-  /// only outside the Play build.
+  /// Providers a build can complete in-app: mock and phonepe always;
+  /// razorpay and upi only outside the Play build.
   static bool supportsInApp(String provider, {bool playStore = kPlayStore}) {
-    if (provider == 'mock') return true;
+    if (provider == 'mock' || provider == 'phonepe') return true;
     if (playStore) return false;
     return provider == 'razorpay' || provider == 'upi';
   }
@@ -62,7 +65,8 @@ class PaymentService {
   /// POST /customer/my-profiles/:id/payment → 201 {payment} — a new order
   /// every time (retries after a failure start fresh). 409 `already_paid`.
   /// UPI reuses the profile's open payment (`created` / `failed`) and answers
-  /// 409 `payment_under_review` while one is `submitted`.
+  /// 409 `payment_under_review` while one is `submitted`; PhonePe reuses an
+  /// order that can still be paid.
   Future<Payment> createOrder(int profileId) async {
     final json = await _api.post('/customer/my-profiles/$profileId/payment');
     return Payment.fromJson(json['payment'] as Map<String, dynamic>);
@@ -130,6 +134,30 @@ class PaymentService {
     }
     return order;
   }
+
+  /// PhonePe, step 1 (SPEC §9.27 B): the profile's payable PhonePe order —
+  /// the open one while it can still be paid, else a new one (after a failed
+  /// or expired one too) — with PhonePe's checkout page in
+  /// [Payment.phonepe]. 409 `already_paid` (an earlier order turned out
+  /// paid), 409 `payment_under_review` (an older UPI payment is being
+  /// verified), 503 `payment_provider_error`.
+  Future<Payment> openPhonepe(int profileId) async {
+    final order = await createOrder(profileId);
+    if (!order.isPhonepe) throw _wrongProvider(order.provider);
+    if (order.isPaid) throw ApiException('already_paid', 'This profile is already paid for', status: 409);
+    if (order.phonepe?.checkoutUrl == null) {
+      throw ApiException('payment_provider_error', 'Online payment is not available right now — try again in a minute',
+          status: 503);
+    }
+    return order;
+  }
+
+  /// PhonePe, step 2: POST /customer/payments/:id/confirm `{}` — the server
+  /// asks PhonePe → {payment, profile, customer}: `paid` (done), `failed`
+  /// (did not go through — a new [openPhonepe] gives a new order) or
+  /// `created` (not finished, or PhonePe has not confirmed it yet). 409
+  /// `already_paid`; 503 when PhonePe cannot be reached.
+  Future<PaymentResult> confirmPhonepe(Payment order) => confirm(order);
 
   /// POST /customer/my-profiles/:id/gift-code {code} → {profile, customer}
   /// (SPEC §9.23 B): an agent's free gift code instead of the fee. It also

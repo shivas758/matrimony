@@ -514,8 +514,10 @@ The API is down for the few minutes the image rebuilds (longer on a 1 GB Micro).
 database dump: `VM_HOST=ubuntu@YOUR_PUBLIC_IP ./deploy/update.sh`.
 
 **Schema changes** go in `backend/db/migrations/` as numbered, idempotent files and are applied
-by the loop above. `001_subcastes.sql` is the first; `015_gift_codes_agent_approval.sql` is the
-latest (v2.13, SPEC §9.23): gift codes, "approved" agents and customer profiles without an agent.
+by the loop above. `001_subcastes.sql` is the first; `018_phonepe_payments.sql` is the latest
+(v2.17, SPEC §9.27: PhonePe payments, no data changes); `017` put professions under headings and
+`016` added customer passwords. `015_gift_codes_agent_approval.sql` (v2.13, SPEC §9.23): gift codes,
+"approved" agents and customer profiles without an agent.
 On its first run it turns every `pending` agent `active`, and on every run it approves admins, demo
 agents and agents that already have 10 live clients — **every other existing agent becomes "not
 approved"** (sees only their own uploads and clients, not listed for customers) until they reach 10
@@ -661,7 +663,43 @@ docker compose logs api | grep "OTP provider"     # should say: OTP provider fir
 shows a test checkout (*Pay ₹150* / *Simulate failure*) and nothing is charged. `PROFILE_FEE_INR`
 changes the amount. Each customer registers one profile (SPEC §9.17 — fixed, not an env setting).
 
-#### Direct UPI with admin verification (SPEC §9.20) — in use
+#### PhonePe Payment Gateway (SPEC §9.27) — in use since v2.17
+
+Both apps pay through PhonePe: the family's ₹150 and the agent's ₹1000 per extra community. The app
+opens PhonePe's checkout page (UPI apps, cards, net banking); when PhonePe confirms, the profile is
+paid / the community is added — no admin step. Needs **Wedbook Agent 3.8.0 / Wedbook Matrimony
+3.8.0**; older apps say online payment is not available.
+
+Keys: PhonePe Business dashboard (https://business.phonepe.com) → **Developer Settings → API keys**.
+*Test Mode* ON shows the test keys (PhonePe's sandbox — no real money moves; the checkout page has a
+test bank and a "Simulate payment" page), OFF the live keys once PhonePe has activated the account.
+
+```bash
+cd ~/matrimony-agents/backend
+nano .env     # set / add:
+              # PAYMENT_PROVIDER=phonepe
+              # PHONEPE_ENV=sandbox            (production with the live keys)
+              # PHONEPE_CLIENT_ID=<Client Id>
+              # PHONEPE_CLIENT_SECRET=<Client Secret>
+              # PHONEPE_CLIENT_VERSION=1       (the "Client Version" column)
+docker compose up -d
+docker compose logs api | grep "payments phonepe"
+```
+
+**Going live** = the three live values + `PHONEPE_ENV=production`, then `docker compose up -d`. No
+app update. Payments made in test mode stay marked **TEST** in *Admin → Payments*.
+
+Optional **webhook** (PhonePe tells the server about payments even if nobody reopens the app — the
+return page and the apps already check, so this is a backup): dashboard → Developer Settings →
+**Webhook** → Create, type **SHA** (username + password), URL
+`https://YOUR_DOMAIN/api/payments/phonepe/webhook`, events `checkout.order.completed` and
+`checkout.order.failed`; put the same `PHONEPE_WEBHOOK_USERNAME` / `PHONEPE_WEBHOOK_PASSWORD` in
+`.env`. **Refunds** (status *Refund due* in Admin → Payments, e.g. a community request rejected
+after it was paid): refund from the PhonePe dashboard → Transactions.
+
+Back to direct UPI: `PAYMENT_PROVIDER=upi` (below) and `docker compose up -d`.
+
+#### Direct UPI with admin verification (SPEC §9.20) — in use until v2.17
 
 Payment gateways (Razorpay, Easebuzz) refuse matrimony businesses, so the WhatsApp APKs take the
 ₹150 registration fee — and the agents' ₹1000 fee for each community beyond their first three —

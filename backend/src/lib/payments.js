@@ -15,17 +15,23 @@
 //   PAYMENT_PROVIDER=upi       UPI_PAYEE_VPA (+ UPI_PAYEE_NAME): the payer pays the
 //                              owner's UPI ID from any UPI app, submits the UTR,
 //                              and an admin verifies it (SPEC §9.20). The agents'
-//                              extra-community fee always works this way.
+//                              extra-community fee works this way too.
+//   PAYMENT_PROVIDER=phonepe   PHONEPE_CLIENT_ID / _SECRET / _VERSION + PHONEPE_ENV
+//                              (SPEC §9.27): the app opens PhonePe's checkout page;
+//                              PhonePe's order status API decides "paid". Used for
+//                              the customers' fee AND the agents' extra community
+//                              (paid = the community is added at once).
 //
 // Every route that learns "this order is paid" (confirm, the safety net in
-// createProfilePayment, the webhook) goes through settle(), so a payment is
-// counted once and a profile is never paid twice (a second payment becomes
-// 'refund_due' — refund it from the Razorpay dashboard).
+// createProfilePayment, the webhooks, the PhonePe return page) goes through
+// settle(), so a payment is counted once and a profile is never paid twice (a
+// second payment becomes 'refund_due' — refund it from the gateway's dashboard).
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { config } from './config.js';
 import { many, one, tx } from './db.js';
 import { ApiError, badRequest, conflict, notFound } from './errors.js';
 import { refreshAgentApproval } from './agentApproval.js';
+import { createCheckoutOrder, orderStatus, phonepeReady, phonepeSandbox, webhookAuthorized, webhookConfigured } from './phonepe.js';
 
 /** A client's profile may just have gone live: their agent may now be approved (SPEC §9.23 A). */
 async function refreshUploaderApproval(client, profileId) {
@@ -73,6 +79,7 @@ export function paymentPublic(row) {
     verified_at: row.verified_at ?? null,
     reject_reason: row.reject_reason ?? null,
     upi: upiBlock(row),
+    phonepe: phonepeBlock(row),
     created_at: row.created_at,
     paid_at: row.paid_at ?? null,
   };
@@ -87,6 +94,300 @@ export async function profileUpiState(profileId) {
       ORDER BY id DESC LIMIT 1`,
     [profileId],
   );
+}
+
+// ---- PhonePe (SPEC §9.27) -----------------------------------------------------
+
+/** PhonePe is the payment gateway: customers' fee and agents' extra communities. */
+export const usesPhonepe = () => config.payments.provider === 'phonepe';
+
+/** How agents pay an extra community (SPEC §9.20 C / §9.27): PhonePe when it is the gateway, else UPI. */
+export const communityFeeProvider = () => (usesPhonepe() ? 'phonepe' : 'upi');
+
+/** Whether the agents' community fee can be taken right now. */
+export const communityFeeReady = () => (usesPhonepe() ? phonepeReady() : upiReady());
+
+const phonepeEnv = () => (phonepeSandbox() ? 'sandbox' : 'production');
+
+/** Our merchantOrderId: `WB-P27-m4x1k2ab-3f9a1c` — ≤ 63 chars of letters, digits and hyphens. */
+const newMerchantOrderId = (kind, refId) =>
+  `WB-${kind}${refId}-${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`;
+
+/** Where PhonePe sends the payer back to: our "payment finished" page (routes/paymentReturn.js). */
+const returnUrl = (merchantOrderId) =>
+  `${config.publicBaseUrl}/payment/return?order=${encodeURIComponent(merchantOrderId)}`;
+
+/** The `phonepe` block of a PhonePe payment: the page to open while it can be paid, and test mode. */
+export function phonepeBlock(row) {
+  if (!row || row.provider !== 'phonepe') return null;
+  const expires = row.checkout_expires_at ? new Date(row.checkout_expires_at) : null;
+  const open = row.status === 'created' && row.checkout_url && expires && expires.getTime() > Date.now();
+  return {
+    checkout_url: open ? row.checkout_url : null,
+    expires_at: expires ? expires.toISOString() : null,
+    environment: row.provider_env === 'production' ? 'PRODUCTION' : 'SANDBOX',
+    // PhonePe test keys: no real money moved (SPEC §9.27 D).
+    test: row.provider_env !== 'production',
+  };
+}
+
+/** Inserts a PhonePe payment row for an order PhonePe has just created. */
+async function insertPhonepePayment(fields, merchantOrderId, order, run = null) {
+  const sql = `INSERT INTO payments (customer_id, profile_id, agent_id, community_request_id, purpose, amount_paise,
+                                     currency, provider, provider_order_id, gateway_order_id, checkout_url,
+                                     checkout_expires_at, provider_env)
+               VALUES ($1, $2, $3, $4, $5, $6, 'INR', 'phonepe', $7, $8, $9, $10, $11) RETURNING *`;
+  const params = [
+    fields.customerId ?? null,
+    fields.profileId ?? null,
+    fields.agentId ?? null,
+    fields.requestId ?? null,
+    fields.purpose,
+    fields.amountPaise,
+    merchantOrderId,
+    order.gatewayOrderId,
+    order.checkoutUrl,
+    order.expiresAt,
+    phonepeEnv(),
+  ];
+  if (run) return (await run.query(sql, params)).rows[0];
+  return one(sql, params);
+}
+
+/**
+ * Agent's extra community paid (SPEC §9.27 C) inside `client`'s transaction: the payment
+ * is paid and its pending request approved — the community is added at once. A request
+ * that is no longer pending (rejected, or the admin added the community meanwhile), or a
+ * community the agent already has, makes the payment 'refund_due' instead.
+ */
+async function settleCommunityPayment(client, payment, providerPaymentId) {
+  if (payment.status === 'paid' || payment.status === 'refund_due') return payment;
+  const paymentId = providerPaymentId ?? payment.provider_payment_id ?? null;
+  const { rows: reqs } = await client.query(
+    'SELECT id, agent_id, community_id, status FROM community_change_requests WHERE id = $1 FOR UPDATE',
+    [payment.community_request_id],
+  );
+  const request = reqs[0];
+  const member = request
+    ? (
+        await client.query('SELECT 1 FROM agent_communities WHERE agent_id = $1 AND community_id = $2', [
+          request.agent_id,
+          request.community_id,
+        ])
+      ).rows[0]
+    : null;
+  if (!request || request.status !== 'pending' || member) {
+    const note = !request
+      ? 'Community request no longer exists — refund this payment'
+      : request.status === 'rejected'
+        ? 'Community request was rejected — refund this payment'
+        : 'Community was already added — refund this payment';
+    console.warn(`[payments] payment ${payment.id} (${payment.provider_order_id}) is refund_due: ${note}`);
+    const { rows } = await client.query(
+      `UPDATE payments SET status = 'refund_due', provider_payment_id = $2, paid_at = now(),
+              note = COALESCE(note || ' · ', '') || $3
+        WHERE id = $1 RETURNING *`,
+      [payment.id, paymentId, note],
+    );
+    return rows[0];
+  }
+  const { rows } = await client.query(
+    `UPDATE payments SET status = 'paid', provider_payment_id = $2, paid_at = now() WHERE id = $1 RETURNING *`,
+    [payment.id, paymentId],
+  );
+  await approveCommunityRequest(client, request.id, null);
+  return rows[0];
+}
+
+/** Settles a locked PhonePe row PhonePe reports COMPLETED (either purpose). */
+async function settlePhonepeRow(client, payment, transactionId) {
+  return payment.purpose === 'extra_community'
+    ? settleCommunityPayment(client, payment, transactionId)
+    : settle(client, payment, transactionId);
+}
+
+/**
+ * Asks PhonePe where one of our PhonePe payments stands and records it: COMPLETED →
+ * settled (paid, or refund_due when it is no longer needed), FAILED → failed, PENDING →
+ * unchanged. Rows already paid / refund_due are returned as they are. Returns the
+ * (possibly updated) row. Throws 503 only when PhonePe cannot be reached.
+ */
+export async function syncPhonepePayment(row) {
+  if (!row || row.provider !== 'phonepe') return row;
+  if (row.status === 'paid' || row.status === 'refund_due') return row;
+  const status = await orderStatus(row.provider_order_id);
+  if (status.state === 'PENDING' || status.state === 'UNKNOWN') return row;
+  if (status.state === 'COMPLETED' && status.amount !== null && status.amount !== row.amount_paise) {
+    // Never happens with orders we create; do not unlock anything on a different amount.
+    console.error(`[payments] PhonePe order ${row.provider_order_id}: amount ${status.amount} ≠ ${row.amount_paise}`);
+    return row;
+  }
+  return tx(async (client) => {
+    const { rows } = await client.query('SELECT * FROM payments WHERE id = $1 FOR UPDATE', [row.id]);
+    const locked = rows[0];
+    if (!locked || locked.status === 'paid' || locked.status === 'refund_due') return locked;
+    if (status.state === 'COMPLETED') return settlePhonepeRow(client, locked, status.transactionId);
+    const { rows: failed } = await client.query(
+      `UPDATE payments SET status = 'failed', provider_payment_id = COALESCE($2, provider_payment_id),
+              reject_reason = COALESCE($3, reject_reason)
+        WHERE id = $1 AND status = 'created' RETURNING *`,
+      [locked.id, status.transactionId, status.errorCode],
+    );
+    return failed[0] ?? locked;
+  });
+}
+
+/**
+ * Safety net: checks the recent open PhonePe orders matching `where` (a profile's or a
+ * community request's) and records what PhonePe says — e.g. the app was closed between
+ * paying and checking. Returns true when one of them is now paid. PhonePe being
+ * unreachable is logged and ignored here.
+ */
+async function syncOpenPhonepePayments(where, params) {
+  if (!phonepeReady()) return false;
+  const open = await many(
+    `SELECT * FROM payments
+      WHERE provider = 'phonepe' AND ${where}
+        AND (   (status = 'created' AND created_at > now() - interval '7 days')
+             OR (status = 'failed' AND created_at > now() - interval '2 days'))
+      ORDER BY id DESC LIMIT 5`,
+    params,
+  );
+  let paid = false;
+  for (const row of open) {
+    try {
+      const synced = await syncPhonepePayment(row);
+      if (synced?.status === 'paid') paid = true;
+    } catch (e) {
+      console.error('[payments] could not check PhonePe order', row.provider_order_id, e.message);
+    }
+  }
+  return paid;
+}
+
+/** A still-payable PhonePe order for `where` (≥ 2 minutes left) in the current environment. */
+const openPhonepeOrder = (where, params) =>
+  one(
+    `SELECT * FROM payments
+      WHERE provider = 'phonepe' AND status = 'created' AND provider_env = $${params.length + 1}
+        AND checkout_url IS NOT NULL AND checkout_expires_at > now() + interval '2 minutes' AND ${where}
+      ORDER BY id DESC LIMIT 1`,
+    [...params, phonepeEnv()],
+  );
+
+/** A UPI payment of the same thing waiting for an admin blocks a second payment. */
+async function assertNoUpiUnderReview(where, params) {
+  const review = await one(
+    `SELECT 1 FROM payments WHERE provider = 'upi' AND status = 'submitted' AND ${where} LIMIT 1`,
+    params,
+  );
+  if (review) throw conflict('payment_under_review', 'Your payment is being verified — we will confirm it shortly');
+}
+
+/** The customer's fee on PhonePe (SPEC §9.27 B): reuse a payable order, else create one. */
+async function createPhonepeProfilePayment(customer, profileId) {
+  if (!phonepeReady()) throw new ApiError(503, 'payment_provider_error', 'Online payment is not set up yet');
+  const where = `profile_id = $1 AND purpose = 'profile_registration'`;
+  await assertNoUpiUnderReview(where, [profileId]);
+  if (await syncOpenPhonepePayments(where, [profileId])) {
+    throw conflict('already_paid', 'This profile is already paid for');
+  }
+  const open = await openPhonepeOrder(where, [profileId]);
+  if (open) return open;
+  const amountPaise = feePaise();
+  const merchantOrderId = newMerchantOrderId('P', profileId);
+  const order = await createCheckoutOrder({
+    merchantOrderId,
+    amountPaise,
+    redirectUrl: returnUrl(merchantOrderId),
+    message: 'Wedbook Matrimony profile registration fee',
+    udf: { udf1: 'profile_registration', udf2: profileId, udf3: customer.id },
+  });
+  return insertPhonepePayment(
+    { customerId: customer.id, profileId, purpose: 'profile_registration', amountPaise },
+    merchantOrderId,
+    order,
+  );
+}
+
+/**
+ * An agent pays a pending paid community request on PhonePe (SPEC §9.27 C) → the payment
+ * row: a payable order (reused or new), or the paid row when an earlier order turns out
+ * to be paid (the community is then already added). 404 when the request is not theirs,
+ * 409 wrong_status when it is no longer pending, 400 no_fee for a free request, 409
+ * payment_under_review while a UPI payment for it waits for an admin.
+ */
+export async function startCommunityCheckout(agentId, requestId) {
+  if (!Number.isInteger(requestId) || requestId <= 0) throw notFound('request_not_found', 'Request not found');
+  if (!usesPhonepe()) throw badRequest('wrong_provider', 'Pay this fee by UPI and enter the UPI reference');
+  if (!phonepeReady()) throw new ApiError(503, 'payment_provider_error', 'Online payment is not set up yet');
+  const request = await one(
+    `SELECT id, status, fee_paise FROM community_change_requests WHERE id = $1 AND agent_id = $2`,
+    [requestId, agentId],
+  );
+  if (!request) throw notFound('request_not_found', 'Request not found');
+  const where = `community_request_id = $1 AND purpose = 'extra_community'`;
+  await syncOpenPhonepePayments(where, [requestId]);
+  // Paid already (now or earlier): the community is in — hand back that payment, no new order.
+  const paid = await one(`SELECT * FROM payments WHERE ${where} AND status = 'paid' ORDER BY id DESC LIMIT 1`, [
+    requestId,
+  ]);
+  if (paid) return paid;
+  if (request.status !== 'pending') throw conflict('wrong_status', `This request is already ${request.status}`);
+  if (!(request.fee_paise > 0)) throw badRequest('no_fee', 'This community is free — no payment needed');
+  await assertNoUpiUnderReview(where, [requestId]);
+  const open = await openPhonepeOrder(where, [requestId]);
+  if (open) return open;
+  const merchantOrderId = newMerchantOrderId('C', requestId);
+  const order = await createCheckoutOrder({
+    merchantOrderId,
+    amountPaise: request.fee_paise,
+    redirectUrl: returnUrl(merchantOrderId),
+    message: 'Wedbook Agent extra community fee',
+    udf: { udf1: 'extra_community', udf2: requestId, udf3: agentId },
+  });
+  return insertPhonepePayment(
+    { agentId, requestId, purpose: 'extra_community', amountPaise: request.fee_paise },
+    merchantOrderId,
+    order,
+  );
+}
+
+/**
+ * The agent's app asks "did my PhonePe payment go through?" (SPEC §9.27 C) → the row after
+ * checking with PhonePe (status 'created' = not finished yet). 404 when it is not theirs.
+ */
+export async function confirmAgentPayment(agentId, paymentId) {
+  if (!Number.isInteger(paymentId) || paymentId <= 0) throw notFound('payment_not_found', 'Payment not found');
+  const row = await one(`SELECT * FROM payments WHERE id = $1 AND agent_id = $2 AND purpose = 'extra_community'`, [
+    paymentId,
+    agentId,
+  ]);
+  if (!row) throw notFound('payment_not_found', 'Payment not found');
+  if (row.provider !== 'phonepe') {
+    throw badRequest('wrong_provider', 'UPI payments are confirmed by an admin after you submit the UPI reference');
+  }
+  return syncPhonepePayment(row);
+}
+
+/** The payment behind one of our PhonePe merchantOrderIds (return page, webhook). */
+export const phonepePaymentByOrder = (merchantOrderId) =>
+  one(`SELECT * FROM payments WHERE provider = 'phonepe' AND provider_order_id = $1`, [String(merchantOrderId ?? '')]);
+
+/**
+ * POST /api/payments/phonepe/webhook (SPEC §9.27 E). PhonePe signs nothing in the body;
+ * the Authorization header is SHA256("username:password"). Whatever the event says, the
+ * order status API decides — so a known merchantOrderId is simply re-checked.
+ */
+export async function handlePhonepeWebhook(authorization, body) {
+  if (!webhookConfigured()) throw new ApiError(503, 'webhook_not_configured', 'Webhook credentials are not set');
+  if (!webhookAuthorized(authorization)) throw new ApiError(401, 'invalid_signature', 'Invalid authorization');
+  const merchantOrderId = body?.payload?.merchantOrderId ?? body?.payload?.originalMerchantOrderId;
+  if (!merchantOrderId) return { ok: true, ignored: true };
+  const row = await phonepePaymentByOrder(merchantOrderId);
+  if (!row) return { ok: true, ignored: true };
+  const synced = await syncPhonepePayment(row);
+  return { ok: true, status: synced?.status ?? row.status };
 }
 
 // ---- Razorpay REST -----------------------------------------------------------
@@ -276,6 +577,7 @@ export async function createProfilePayment(customer, profileId) {
   if (await syncOpenRazorpayOrders(profileId)) throw conflict('already_paid', 'This profile is already paid for');
 
   const provider = config.payments.provider;
+  if (provider === 'phonepe') return createPhonepeProfilePayment(customer, profileId);
   const amount = feePaise();
 
   if (provider === 'upi') {
@@ -320,6 +622,14 @@ export async function createProfilePayment(customer, profileId) {
  */
 export async function confirmPayment(customer, paymentId, { provider_payment_id, signature, outcome } = {}) {
   if (!Number.isInteger(paymentId) || paymentId <= 0) throw notFound('payment_not_found', 'Payment not found');
+
+  // PhonePe (SPEC §9.27 B): PhonePe's order status decides; 'created' = not finished yet.
+  const own = await one('SELECT * FROM payments WHERE id = $1 AND customer_id = $2', [paymentId, customer.id]);
+  if (own?.provider === 'phonepe') {
+    const synced = await syncPhonepePayment(own);
+    if (synced.status === 'refund_due') throw conflict('already_paid', 'This profile is already paid for');
+    return synced;
+  }
 
   const result = await tx(async (client) => {
     const { rows } = await client.query('SELECT * FROM payments WHERE id = $1 AND customer_id = $2 FOR UPDATE', [
@@ -574,7 +884,9 @@ export async function settleCommunityFeeDecision(client, request, decision, admi
         WHERE id = $1`,
       [p.id, adminId],
     );
-  } else if (p.status === 'created' || p.status === 'failed') {
+  } else if ((p.status === 'created' || p.status === 'failed') && p.provider !== 'phonepe') {
+    // A PhonePe order is left as it is: if it is paid after all, the payment turns
+    // 'refund_due' (settleCommunityPayment) instead of being lost.
     await client.query(
       `UPDATE payments SET status = 'failed', reject_reason = COALESCE(reject_reason, 'Community request rejected')
         WHERE id = $1`,
@@ -583,9 +895,13 @@ export async function settleCommunityFeeDecision(client, request, decision, admi
   }
 }
 
-/** Admin list of UPI payments (SPEC §9.20 D). */
+/**
+ * Admin list of UPI payments (SPEC §9.20 D) and PhonePe payments that got somewhere
+ * (paid / failed / refund_due — not open orders nobody paid), SPEC §9.27 D.
+ */
 export async function listUpiPayments(status) {
-  const where = status === 'all' ? "p.provider = 'upi'" : "p.provider = 'upi' AND p.status = $1";
+  const kinds = "(p.provider = 'upi' OR (p.provider = 'phonepe' AND p.status IN ('paid','failed','refund_due')))";
+  const where = status === 'all' ? kinds : `${kinds} AND p.status = $1`;
   const rows = await many(
     `SELECT p.*, cu.full_name AS cu_name, cu.phone AS cu_phone,
             pr.full_name AS pr_name, pr.profile_code AS pr_code,
@@ -598,7 +914,7 @@ export async function listUpiPayments(status) {
        LEFT JOIN community_change_requests ccr ON ccr.id = p.community_request_id
        LEFT JOIN communities c ON c.id = ccr.community_id
       WHERE ${where}
-      ORDER BY COALESCE(p.submitted_at, p.created_at) DESC, p.id DESC
+      ORDER BY COALESCE(p.submitted_at, p.paid_at, p.created_at) DESC, p.id DESC
       LIMIT 200`,
     status === 'all' ? [] : [status],
   );
@@ -606,8 +922,16 @@ export async function listUpiPayments(status) {
     id: r.id,
     purpose: r.purpose,
     status: r.status,
+    provider: r.provider,
+    // PhonePe on test keys: no real money moved (SPEC §9.27 D).
+    test: r.provider === 'phonepe' && r.provider_env !== 'production',
     amount_inr: r.amount_paise / 100,
     utr: r.utr ?? null,
+    // PhonePe: our order id and PhonePe's transaction id, to find it in the dashboard.
+    order_id: r.provider === 'phonepe' ? r.provider_order_id : null,
+    transaction_id: r.provider === 'phonepe' ? (r.provider_payment_id ?? null) : null,
+    paid_at: r.paid_at ?? null,
+    note: r.note ?? null,
     reference: `WB${r.id}`,
     submitted_at: r.submitted_at ?? null,
     verified_at: r.verified_at ?? null,

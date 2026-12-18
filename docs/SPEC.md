@@ -1704,5 +1704,112 @@ migration.
   (voice only; the text on screen stays English). Finished files: `videos/Wedbook-Matrimony/` and
   `videos/Wedbook-Agent/` (not in git).
 
+### 9.27 PhonePe Payment Gateway for both apps, opposite gender only (v2.17)
+
+Owner's change of 2026-12-18. Apps: **Wedbook Agent 3.8.0+20**, **Wedbook Matrimony 3.8.0+15**.
+Migration **018**. PhonePe is the payment gateway for the customers' ₹150 registration fee AND the
+agents' ₹1000 extra community; it replaces direct UPI (§9.20), which stays in the code
+(`PAYMENT_PROVIDER=upi`) and for UPI payments made before the switch.
+
+#### A. Provider `phonepe`
+
+- Env: `PAYMENT_PROVIDER=phonepe`, `PHONEPE_CLIENT_ID`, `PHONEPE_CLIENT_SECRET`,
+  `PHONEPE_CLIENT_VERSION` (default 1), `PHONEPE_ENV` = `sandbox` (default — PhonePe's test system,
+  no real money) | `production`; optional `PHONEPE_WEBHOOK_USERNAME` / `_PASSWORD` (E) and
+  `PHONEPE_ORDER_MINUTES` (default 20, PhonePe allows 5–60). Keys missing → `503
+  payment_provider_error`. The keys live only on the server: going live = new keys +
+  `PHONEPE_ENV=production`, no app update.
+- PhonePe **Standard Checkout v2**, plain REST (no SDK): OAuth token (`client_credentials`, cached
+  until a minute before `expires_at`, fetched again once on a 401) → `POST /checkout/v2/pay`
+  (`merchantOrderId`, amount in paise, `expireAfter`, `metaInfo.udf1–3` = purpose / profile or
+  request id / customer or agent id, `paymentFlow {type PG_CHECKOUT, merchantUrls.redirectUrl}`) →
+  PhonePe's `redirectUrl` is the **checkout page**. `GET /checkout/v2/order/{merchantOrderId}/status`
+  decides: `COMPLETED` → settled, `FAILED` → failed, `PENDING` → unchanged. A COMPLETED amount that
+  differs from ours unlocks nothing (logged).
+- Our `merchantOrderId` = `WB-P<profile id>-<time>-<random>` (fee) or `WB-C<request id>-…`
+  (community). Payment rows (migration 018): provider `phonepe`, `provider_order_id` = our id,
+  `gateway_order_id` = PhonePe's (OMO…), `provider_payment_id` = PhonePe's transaction id,
+  `checkout_url`, `checkout_expires_at`, `provider_env` (`sandbox` | `production`). One row per
+  PhonePe order; an open order with ≥ 2 minutes left is **reused**.
+- Wire: every PhonePe payment carries `phonepe: {checkout_url (null unless created and not
+  expired), expires_at, environment 'SANDBOX'|'PRODUCTION', test}`.
+- Safety net: whenever a checkout is asked for, recent open orders of the same profile / request
+  (created ≤ 7 days, failed ≤ 2 days, at most 5) are checked with PhonePe first; a paid one ends the
+  checkout (`409 already_paid` for a profile; the paid payment for a community).
+- Counting once: everything goes through the existing `settle()`; money for a profile that is
+  already paid / deleted, or for a community request that is no longer pending (or a community the
+  agent already has), becomes `refund_due` (refund it from the PhonePe dashboard).
+
+#### B. Customer fee (Wedbook Matrimony)
+
+- `POST /customer/my-profiles/:id/payment` → `201 {payment}` with the `phonepe` block (new or reused
+  order). `409 payment_under_review` while an older UPI payment of the profile waits for an admin;
+  `409 already_paid`.
+- `POST /customer/payments/:id/confirm` `{}` → asks PhonePe → `{payment, profile, customer}`:
+  `paid` (profile paid; live once the agent has approved — as every payment), `failed`, or still
+  `created` (not finished / not confirmed yet). `409 already_paid` for a refund_due payment.
+- App: *Pay ₹150 with PhonePe* opens `checkout_url` in an in-app browser tab (Chrome Custom Tab);
+  the family pays by UPI app, card or net banking; PhonePe then shows our return page (E); back in
+  the app (on resume) the checkout confirms and polls a few times, then offers *Check again*. A
+  "PhonePe test mode — no real money is charged" note shows while `test`.
+
+#### C. Agents' extra community
+
+- `GET /my/communities` and each request gain `fee_provider` (`phonepe` when PhonePe is the gateway,
+  else `upi`); a request's `payment` gains `provider` and `phonepe`.
+- `POST /my/community-requests` → a fee request starts **without** a payment on PhonePe.
+- `POST /my/community-requests/:id/checkout` → `{community_request}` with a payable order (new or
+  reused); an already paid request returns its paid payment. `409 wrong_status` (not pending),
+  `400 no_fee`, `409 payment_under_review`, 404.
+- `POST /my/payments/:id/confirm` → `{payment, community_request}` after asking PhonePe.
+- **Paid = the community is added at once** (owner's choice — no admin step): the request becomes
+  `approved` (`decided_by` null). The admin can still reject an unpaid request; if PhonePe completes
+  afterwards the payment becomes `refund_due`. Admin decisions lock the request row, so a payment
+  settling at the same moment cannot be overwritten.
+
+#### D. Admin and test mode
+
+- `GET /admin/payments?status=…|refund_due|all` lists PhonePe payments that got somewhere (paid /
+  failed / refund_due; never open orders) next to UPI ones, with `provider`, `test` (sandbox keys —
+  **no real money moved**), `order_id`, `transaction_id`, `paid_at`, `note`. Approve / reject stay
+  UPI-only (`400 wrong_provider`). The Wedbook Agent admin screen shows PhonePe and TEST chips.
+- **Owner's decision (2026-12-18):** PhonePe asked to see the live production app before giving live
+  keys, so production runs PhonePe **test mode for everyone** until then (no real money; anyone who
+  reaches checkout can complete a PhonePe test payment and go live free — the app is not marketed
+  yet). Live keys: set `PHONEPE_ENV=production` + the live client id / secret / version, restart.
+
+#### E. Return page and webhook
+
+- `GET /payment/return?order=<merchantOrderId>` (public, 30 / minute / address): PhonePe sends the
+  payer here. It checks the order with PhonePe (so the payment is recorded even if the app is
+  closed) and shows *Payment successful* / *Payment is processing* (refreshes every 8 s) / *Payment
+  not completed* / *Payment received* (refund_due), "close this page to go back to the app", and the
+  test-mode note. Unknown order → 404 page.
+- `POST /api/payments/phonepe/webhook` (optional; PhonePe dashboard → Developer Settings → Webhook,
+  SHA type): `Authorization` must be SHA256(`username:password`) in hex (a leading scheme word and
+  letter case are tolerated) → else 401; not configured → 503. Whatever the event says, a known
+  `payload.merchantOrderId` is simply re-checked with the status API. URL:
+  `https://<domain>/api/payments/phonepe/webhook`, events `checkout.order.completed` /
+  `checkout.order.failed`.
+
+#### F. Opposite gender only (Wedbook Matrimony)
+
+- `GET /customer/profiles`: once the customer has a profile (paid or not), the list shows **only the
+  other gender** — a groom's family brides, a bride's family grooms — whatever `gender` the app sends;
+  the response says `gender_locked: true`. Without a profile `gender_locked: false` and the
+  Bride / Groom choice works as before (before v2.17 the opposite gender was only a default, and
+  only after paying).
+- App: the Bride / Groom switch is replaced by a "Showing brides / grooms" label while locked, and
+  the list reloads when the family adds, deletes or changes their profile.
+
+#### G. Play Store builds and website
+
+- **Owner's decision:** the Play builds (`STORE=play`) offer PhonePe too (I explained that Google
+  Play's payments policy expects Google Play Billing for in-app features, and that Google removed
+  matrimony apps over it in 2024; the owner accepted the risk). UPI / Razorpay stay hidden there.
+- Website, privacy policies and Terms (§11, §17; Terms dated 18 December 2026) name PhonePe as the
+  payment gateway when `PAYMENT_PROVIDER=phonepe`; refunds go back through PhonePe. The Terms PDF
+  and the guide PDF say PhonePe too.
+
 ## 8. Explicit v2 (do NOT build now)
 iOS build, Telugu/Hindi UI, horoscope matching/compatibility scores, in-app chat, AI import of old WhatsApp chat exports, OTP providers other than mock / msg91 / firebase (§9.19).

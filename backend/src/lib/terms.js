@@ -6,7 +6,7 @@
 //     the owner has not given yet print as marked blanks.
 // No config import here, so the PDF build runs without a .env.
 
-export const TERMS_UPDATED = '15 December 2026';
+export const TERMS_UPDATED = '18 December 2026';
 
 const rupees = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 
@@ -26,6 +26,7 @@ const rupees = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
  * @param {number} v.approvalClients live clients that make an agent approved
  * @param {number} v.giftCodes      free gift codes per agent
  * @param {number} v.accessDays     days an approval opens the on-request details
+ * @param {string} [v.gateway]      payment gateway name ("PhonePe", SPEC §9.27); '' = direct UPI (§9.20)
  * @param {string} v.link           (path) → link HTML for the site's own pages
  */
 export function termsHtml(v) {
@@ -192,18 +193,24 @@ must not:</p>
   apps and looking around as a guest are free.</li>
   <li><b>Extra communities for agents:</b> ${rupees(v.communityFee)} per community, once, beyond the first
   ${v.freeCommunities}.</li>
-  <li><b>How you pay:</b> in the app, by UPI to the UPI ID the app shows, after which you enter the 12-digit UPI
+  ${v.gateway
+    ? `<li><b>How you pay:</b> in the app, on the secure payment page of our payment gateway ${v.gateway}, by UPI,
+  debit / credit card or net banking. The payment is confirmed as soon as ${v.gateway} confirms it to us; an
+  extra community is then added to the agent's account at once. We never see your UPI PIN, card or bank
+  details.</li>
+  <li>Your agent may instead record a registration fee you paid them in cash.</li>`
+    : `<li><b>How you pay:</b> in the app, by UPI to the UPI ID the app shows, after which you enter the 12-digit UPI
   reference number (UTR). An admin checks the payment against our account — usually within a few hours on
   working days — and only then is it confirmed. A UTR can be used for one payment only. If we cannot find the
   payment, we tell you why and you may submit the correct reference.</li>
   <li>Your agent may instead record a registration fee you paid them in cash.</li>
   <li>In app versions installed from Google Play, payments are made only in the ways Google Play allows; where
-  none is available yet, the app says so and your agent can help.</li>
+  none is available yet, the app says so and your agent can help.</li>`}
   <li>Prices are in Indian Rupees. We may change prices for the future; a change never affects a payment already
   made.</li>
   <li>Refunds follow our ${L('/refunds', 'Refund &amp; Cancellation Policy')}. In short: a fee is refunded in
   full if you cancel before the profile is approved and goes live, a duplicate payment is always refunded, and the
-  fee for an extra community is refunded if the request is not approved.</li>
+  fee for an extra community is refunded if the community is not added.</li>
 </ul>
 
 <h2>12. Reporting and blocking</h2>
@@ -241,7 +248,7 @@ contacting us or the Grievance Officer below.</p>
 non-transferable right to use the apps for the Service. You may not copy, modify or resell them.</p>
 
 <h2>17. Services of others</h2>
-<p>The Service uses other companies' services — SMS delivery, UPI and banks, Google Play, hosting and phone
+<p>The Service uses other companies' services — SMS delivery, ${v.gateway ? `payment processing (${v.gateway}), ` : ''}UPI and banks, Google Play, hosting and phone
 notifications. Their own terms also apply to your use of them, and we are not responsible for their outages.</p>
 
 <h2>18. No guarantee</h2>

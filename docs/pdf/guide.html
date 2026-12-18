@@ -9,7 +9,7 @@
   "/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu --no-pdf-header-footer \
     --print-to-pdf="C:\matrimony\matrimony-agents\Wedbook-How-It-Works.pdf" \
     "file:///C:/matrimony/matrimony-agents/docs/pdf/guide.html"
-  Describes the apps as they are in v2.16 (Wedbook Agent 3.7.0, Wedbook Matrimony 3.7.0).
+  Describes the apps as they are in v2.17 (Wedbook Agent 3.8.0, Wedbook Matrimony 3.8.0).
 -->
 <style>
   @font-face { font-family: "Playfair"; src: url("../../backend/src/assets/fonts/PlayfairDisplay.ttf"); font-weight: 400 900; }
@@ -27,7 +27,7 @@
   @page {
     size: A4;
     margin: 16mm 15mm 18mm;
-    @bottom-left { content: "Wedbook — How the apps work · v2.16"; font-family: Poppins, sans-serif; font-size: 7.5pt; color: #6B7280; vertical-align: middle; }
+    @bottom-left { content: "Wedbook — How the apps work · v2.17"; font-family: Poppins, sans-serif; font-size: 7.5pt; color: #6B7280; vertical-align: middle; }
     @bottom-right { content: counter(page); font-family: Poppins, sans-serif; font-size: 8pt; font-weight: 600; color: #1C2430; vertical-align: middle; }
   }
   @page cover {
@@ -246,8 +246,8 @@
     <h1>Wedbook <span>—</span> How the apps work</h1>
     <p class="sub">A plain-language guide to every feature of both apps, the admin tools, the website and what happens behind the scenes.</p>
     <div class="rule"></div>
-    <div class="ver">Version 2.16 · Wedbook Agent 3.7.0 · Wedbook Matrimony 3.7.0</div>
-    <div class="date">15 December 2026</div>
+    <div class="ver">Version 2.17 · Wedbook Agent 3.8.0 · Wedbook Matrimony 3.8.0</div>
+    <div class="date">18 December 2026</div>
   </div>
   <div class="aud">For the owner, admins, marriage bureau agents and families</div>
   <div class="band bottom"><div class="b"></div><div class="w"></div></div>
@@ -262,11 +262,11 @@
     <div class="row"><div class="no">2</div><div><div class="tt">Key ideas, explained once</div>
       <div class="ss">Communities and the audience · agent codes and profile IDs · what is always shown, what can be switched off, what is “on request” · 3-day access · masked sharing · approved agents · gift codes · payments · profile statuses · report and block · the demo world</div></div></div>
     <div class="row m"><div class="no">3</div><div><div class="tt">Wedbook Matrimony — for families</div>
-      <div class="ss">Account, log-in and passwords · account states · guest browsing · Get started · the four-step profile form · photos · privacy settings · My profile · View as others see it · publishing (agent, ₹150 by UPI or a gift code, approval) · browsing and filters · profile page · interests · notifications · changing agent · deleting · More</div></div></div>
+      <div class="ss">Account, log-in and passwords · account states · guest browsing · Get started · the four-step profile form · photos · privacy settings · My profile · View as others see it · publishing (agent, ₹150 through PhonePe or a gift code, approval) · browsing and filters · profile page · interests · notifications · changing agent · deleting · More</div></div></div>
     <div class="row a"><div class="no">4</div><div><div class="tt">Wedbook Agent — for agents</div>
       <div class="ss">Sign-up, State and agent code · log-in and passwords · approved or not yet · Profiles and filters · profile page · contact requests · holds · sharing · shortlists · My uploads · Clients (approvals, interests, transfers, deletes, cash, gift codes) · editing a client’s profile · registration link · gift codes · Settings and extra communities · notifications · report / block · account deletion</div></div></div>
     <div class="row ad"><div class="no">5</div><div><div class="tt">Admin tools</div>
-      <div class="ss">What an admin is · the dashboard · agents · customers · payments to verify · community requests · password resets · reports · account deletion requests · master lists · logs · everything else admins may do</div></div></div>
+      <div class="ss">What an admin is · the dashboard · agents · customers · payments · community requests · password resets · reports · account deletion requests · master lists · logs · everything else admins may do</div></div></div>
     <div class="row"><div class="no">6</div><div><div class="tt">The website and public pages</div>
       <div class="ss">Home, pricing, refunds, terms, privacy, contact, shipping, delete-account · app downloads · the shared profile page · the agent’s registration form</div></div></div>
     <div class="row"><div class="no">7</div><div><div class="tt">Behind the scenes</div>
@@ -294,7 +294,7 @@
       <ul>
         <li>Create an account, look around as a guest.</li>
         <li>Fill in one profile, choose privacy, choose an agent.</li>
-        <li>Publish it: pay ₹150 by UPI or use a gift code.</li>
+        <li>Publish it: pay ₹150 through PhonePe or use a gift code.</li>
         <li>Browse matching profiles and send interests.</li>
       </ul>
     </div>
@@ -310,7 +310,7 @@
     <div class="card ad">
       <div class="ct"><div class="ico" style="background:linear-gradient(160deg,var(--gold),var(--gold-d))">A</div><div><div class="nm">Admins</div><div class="wh">the Wedbook team, inside Wedbook Agent</div></div></div>
       <ul>
-        <li>Verify UPI payments, add extra communities.</li>
+        <li>See payments, refund the odd one, add extra communities.</li>
         <li>Manage agents, families, gift codes and master lists.</li>
         <li>Handle reports, password resets and account deletions.</li>
       </ul>
@@ -350,7 +350,7 @@
     <div class="ar" style="grid-row:3;grid-column:4">←</div>
     <div class="st g" style="grid-row:3;grid-column:5"><div class="who">Agent</div><div class="h"><i>6</i>Approval → live</div>The agent approves the family (not needed with a gift code). The profile goes live.</div>
     <div class="ar" style="grid-row:3;grid-column:6">←</div>
-    <div class="st x" style="grid-row:3;grid-column:7"><div class="who">Family + admin</div><div class="h"><i>5</i>Pay or gift code</div>₹150 by UPI, then the 12-digit UTR; an admin verifies it. Or a free gift code.</div>
+    <div class="st x" style="grid-row:3;grid-column:7"><div class="who">Family + admin</div><div class="h"><i>5</i>Pay or gift code</div>₹150 through PhonePe (UPI app, card or net banking), confirmed at once. Or a free gift code.</div>
   </div>
   <div class="legend"><span class="lf">Family (Wedbook Matrimony)</span><span class="lg">Agent (Wedbook Agent)</span><span class="lx">Payment, checked by an admin</span></div>
   <p>Steps 5 and 6 can happen in either order. A profile is <b>live</b> — visible to other families and agents — only when it is <b>paid</b> (in the app, in cash to the agent, or with a gift code) <b>and</b> the family’s account is <b>approved</b> by its agent.</p>
@@ -385,7 +385,7 @@
   <p>Every agent works with a set of communities:</p>
   <ul>
     <li>At sign-up an agent picks <b>up to 3 communities free</b>.</li>
-    <li>Each further community costs <b>₹1000 once</b>, paid by UPI and checked by an admin (section 4.15). Admins can give any agent any communities, free.</li>
+    <li>Each further community costs <b>₹1000 once</b>, paid in the app through PhonePe; it is added as soon as PhonePe confirms the payment (section 4.15). Admins can give any agent any communities, free.</li>
   </ul>
   <p><b>Who a profile is shown to — the audience.</b> A profile is always shown to its own community. The family (or its agent, editing for them) can widen that under <span class="ui">Show my profile to</span>:</p>
   <table class="m">
@@ -471,15 +471,17 @@
   <table>
     <thead><tr><th style="width:42mm">Payment</th><th style="width:30mm">Amount</th><th>How</th></tr></thead>
     <tbody>
-      <tr><td class="k">Profile registration fee</td><td>₹150 per profile, one-time</td><td>In Wedbook Matrimony by UPI to the Wedbook UPI ID; the family types the 12-digit UTR; an admin verifies it. Or paid in cash to the agent, who records it. Or a gift code.</td></tr>
-      <tr><td class="k">Extra community (agents)</td><td>₹1000 each, one-time</td><td>For the 4th community onwards. In Wedbook Agent by UPI, then the UTR; an admin verifies and the community is added.</td></tr>
+      <tr><td class="k">Profile registration fee</td><td>₹150 per profile, one-time</td><td>In Wedbook Matrimony through PhonePe (UPI app, debit / credit card or net banking); confirmed as soon as PhonePe confirms it. Or paid in cash to the agent, who records it. Or a gift code.</td></tr>
+      <tr><td class="k">Extra community (agents)</td><td>₹1000 each, one-time</td><td>For the 4th community onwards. In Wedbook Agent through PhonePe; the community is added as soon as the payment is confirmed — no admin step.</td></tr>
     </tbody>
   </table>
   <ul>
-    <li>A <b>UTR</b> is the 12-digit UPI reference number every UPI app shows after paying. Each UTR can be used for one payment only.</li>
-    <li>Verification usually takes a few hours. If the admin cannot find the money, the payment is marked <span class="ui">Payment not verified</span> with a reason, and the payer can correct the UTR and submit again.</li>
+    <li>The app opens <b>PhonePe’s secure payment page</b>; after paying, the payer closes that page and the app checks the payment with PhonePe. Wedbook never sees a UPI PIN, card or bank details.</li>
+    <li>If PhonePe has not confirmed yet, the app says so and checks again; nothing needs to be paid twice. A payment that arrives for something already paid (or a community that was refused meanwhile) is marked <span class="ui">Refund due</span> for the admin.</li>
+    <li><b>Test mode:</b> until PhonePe switches the account to live, payments run on PhonePe’s test system — no real money moves, and the app and admin screens say <span class="ui">Test mode</span> / <span class="ui">TEST</span>.</li>
+    <li>UPI payments made before version 2.17 (UTR + admin check) are still shown and can still be verified (5.5).</li>
     <li><b>Refunds:</b> the ₹150 is refunded in full on request until the profile goes live; after that it is not refundable. A duplicate payment is always refunded.</li>
-    <li>The <b>Google Play</b> builds show no UPI payment (Play allows only Google’s own billing): families use a gift code or pay their agent in cash; admins add extra communities.</li>
+    <li>The <b>Google Play</b> builds offer PhonePe too (the owner’s decision, knowing that Google’s policy expects Google Play Billing for in-app payments).</li>
   </ul>
 
   <h2><span class="n">2.9</span>Profile statuses</h2>
@@ -633,20 +635,20 @@
     <li><span class="ui">Enter your agent’s mobile number or code</span> — works for any agent, approved or not.</li>
   </ul>
   <p>After confirming <span class="ui">Choose …?</span> the account becomes <b>Waiting for approval</b>, the profile moves to that agent and gets its ID, and the agent sees you under Clients. Until the agent approves you, <span class="ui">Change</span> lets you pick a different agent.</p>
-  <h3>Step 2 — Payment: ₹150 by UPI (or a gift code)</h3>
+  <h3>Step 2 — Payment: ₹150 through PhonePe (or a gift code)</h3>
   <ol class="steps">
-    <li><span class="ui">Pay ₹150 with UPI app</span> opens any UPI app on the phone with the Wedbook UPI ID, the amount and a reference (e.g. “Wedbook WB123”) filled in. Alternatively scan the QR code from another phone, or copy the UPI ID shown.</li>
-    <li>After paying, type the <b>12-digit UPI reference (UTR)</b> from the UPI app’s payment details → <span class="ui">Submit for verification</span>.</li>
-    <li><span class="ui">Payment under verification</span> — an admin checks the money has arrived, usually within a few hours. A notification follows either way.</li>
-    <li>If it is rejected you see <span class="ui">Payment not verified: …</span> with the reason; check the UTR and submit it again (or pay again if no money was taken).</li>
+    <li><span class="ui">Pay ₹150 with PhonePe</span> opens PhonePe’s secure payment page inside the app: pay with any UPI app (PhonePe, Google Pay, Paytm …), a debit / credit card or net banking.</li>
+    <li>PhonePe then shows <span class="ui">Payment successful — close this page to go back to the Wedbook app</span>. Close it (✕ at the top).</li>
+    <li>Back in the app: <span class="ui">Checking your payment with PhonePe…</span>, then <span class="ui">Payment successful</span>. If PhonePe has not confirmed yet: <span class="ui">Payment not confirmed yet</span> with <span class="ui">Check again</span> — do not pay twice; it is usually confirmed within minutes.</li>
+    <li>If the payment did not go through, <span class="ui">Try again</span> opens a new payment page.</li>
   </ol>
   <p>Instead of paying: <span class="ui">Use a gift code</span>. Or pay the agent in cash — the agent records it and the app shows it as paid.</p>
-  <div class="box m"><p><b>Google Play version.</b> The Play Store build shows no UPI payment — the payment step says <span class="ui">Online payment isn’t available in this version yet</span>. Families publish with a gift code, or pay their agent in cash and the agent records it. Everything else is the same.</p></div>
+  <div class="box m"><p><b>Test mode.</b> Until PhonePe activates the live account, the page is PhonePe’s test system and the app says <span class="ui">PhonePe test mode — no real money is charged</span>. The Google Play version pays through PhonePe too.</p></div>
   <h3>Step 3 — Approval</h3>
   <p><span class="ui">Waiting for your agent’s approval</span> with a call button, then <span class="ui">Your profile is live</span>. Payment and approval may happen in either order; the profile goes live when both are done.</p>
 
   <h2><span class="n">3.11</span>Browse with full access</h2>
-  <p>With full access, Browse lists the live profiles of the communities your agent works with, plus profiles whose families chose to be shown to all communities or to yours. It starts with the opposite gender to your profile; the <span class="ui">Bride</span> / <span class="ui">Groom</span> chips change that (tap again to see both). Cards show photo, name, age, height, community · subcaste, education and profession, an <span class="ui">Interested</span> chip where you already sent one, and <span class="ui">Some details hidden</span> where the family hid some.</p>
+  <p>With full access, Browse lists the live profiles of the communities your agent works with, plus profiles whose families chose to be shown to all communities or to yours. Once you have added your profile it shows <b>only the opposite gender</b> — brides for a groom’s family, grooms for a bride’s family — with the label <span class="ui">Showing brides</span> / <span class="ui">Showing grooms</span>. (Before your profile is added, the <span class="ui">Bride</span> / <span class="ui">Groom</span> chips choose.) Cards show photo, name, age, height, community · subcaste, education and profession, an <span class="ui">Interested</span> chip where you already sent one, and <span class="ui">Some details hidden</span> where the family hid some.</p>
   <p><b>Search by name</b> and <span class="ui">Filters</span>:</p>
   <div class="chips"><span>Age range</span><span>Height range (feet / inches)</span><span>Community</span><span>Subcaste (of the chosen communities)</span><span>Education</span><span>Profession — single ones, or a whole heading</span><span>Occupation type</span><span>Marital status</span><span>Religion</span><span>Mother tongue</span><span>Food habit</span><span>Complexion</span><span>Works in (work country)</span><span>Living abroad (NRI) only + countries</span><span>Place (town or city)</span></div>
   <p>Long lists are picker fields (search, tick, <span class="ui">Done</span>); short lists are chips. In the profession picker a heading can be ticked — <span class="ui">All of IT &amp; Software</span> — and shows as “IT &amp; Software (all)”. The place filter matches the work place, place abroad or native town without revealing them. <span class="ui">Sort by</span>: Newest first, Oldest first, Name (A–Z), Age (young to old), Age (old to young). <span class="ui">Show matches</span> applies; <span class="ui">Clear all</span> resets. Photos of other profiles are watermarked with your agent’s bureau name.</p>
@@ -820,7 +822,7 @@
   <ul>
     <li><b>Account:</b> bureau / agency name and <span class="ui">My city</span> — families see your name, agency, city and phone when choosing an agent.</li>
     <li><span class="ui">Your agent code</span> (tap to copy) and your approval state.</li>
-    <li><span class="ui">My communities</span> and <span class="ui">Request another community</span>. While you have fewer than 3, a request is free and an admin approves it. From the 4th: <span class="ui">This is your 4th community: one-time fee ₹1000</span> → <span class="ui">Pay the community fee</span>: <span class="ui">Pay ₹1000 with UPI app</span>, a QR code or the UPI ID → type the 12-digit UTR → <span class="ui">Submit for verification</span> → an admin checks the payment and adds the community. A rejected payment shows the reason with <span class="ui">Submit again</span>. Pending and past requests show their fee and payment state. In the Play Store build: <span class="ui">Extra communities can’t be paid in this version yet — the admin can add them for you</span>.</li>
+    <li><span class="ui">My communities</span> and <span class="ui">Request another community</span>. While you have fewer than 3, a request is free and an admin approves it. From the 4th: <span class="ui">This is your 4th community: one-time fee ₹1000</span> → <span class="ui">Pay the community fee</span> → <span class="ui">Pay ₹1000 with PhonePe</span> opens PhonePe’s payment page (UPI app, card or net banking) → close it after paying → the app checks with PhonePe and the community is <b>added at once</b> (no admin step). If PhonePe has not confirmed yet: <span class="ui">Check again</span>. Pending and past requests show their fee and payment state. The Play Store build pays the same way.</li>
     <li><span class="ui">Change password</span> · <span class="ui">Blocked profiles</span> (unblock) · <span class="ui">Delete my account</span>.</li>
   </ul>
 
@@ -868,8 +870,9 @@
   <h2><span class="n">5.4</span>Customers (families)</h2>
   <p>All Wedbook Matrimony accounts across all agents. Filter by Guest / Pending / Active / Suspended / Rejected; search by name, phone or ID. Each row shows the agent, the profile and its fee state. Actions: <span class="ui">Activate</span>, <span class="ui">Suspend</span>, <span class="ui">Reject</span>, and <span class="ui">Reassign agent</span> — the family and their profile move to the chosen agent (a guest gets that agent and becomes pending).</p>
 
-  <h2><span class="n">5.5</span>Payments to verify</h2>
-  <p>Every UPI payment whose UTR has been submitted. Filters: To verify / Paid / Rejected / All. Each shows what it is for (<b>Registration fee</b> with the family and profile, or <b>Extra community</b> with the agent and community), the amount, the <b>UTR</b> (copy), the reference (WB…), and when it was submitted.</p>
+  <h2><span class="n">5.5</span>Payments</h2>
+  <p><b>PhonePe payments</b> (since 2.17) need no checking: paid, failed and <span class="ui">Refund due</span> ones are listed with a <span class="ui">PhonePe</span> chip, PhonePe’s order and transaction numbers, and a <span class="ui">TEST</span> chip while PhonePe runs in test mode (no real money). A <span class="ui">Refund due</span> payment (money for something already paid, or for a community request that was refused) is refunded from the PhonePe dashboard. There are no Approve / Reject buttons on PhonePe payments.</p>
+  <p><b>UPI payments</b> (before 2.17): every UPI payment whose UTR has been submitted. Filters: To verify / Paid / Rejected / All. Each shows what it is for (<b>Registration fee</b> with the family and profile, or <b>Extra community</b> with the agent and community), the amount, the <b>UTR</b> (copy), the reference (WB…), and when it was submitted.</p>
   <ol class="steps">
     <li>Check your bank or UPI app: has this exact amount arrived with this UTR?</li>
     <li><span class="ui">Approve</span> — a registration fee is marked paid and the profile goes live if the family is approved; an extra community is added to the agent.</li>
@@ -978,9 +981,9 @@
 
   <h2><span class="n">7.3</span>Payments</h2>
   <ul>
-    <li>Payment gateways refuse matrimony businesses, so Wedbook takes payments <b>by UPI directly to the owner’s UPI ID</b>, and an admin checks each one against the bank / UPI app (5.5). Wedbook never sees a UPI PIN, card or bank details — only the amount and the UTR the payer types.</li>
-    <li>Each payment has a reference (WB plus a number) that appears in the UPI note, to help matching.</li>
-    <li>A Razorpay checkout is also built in but is not in use. The Play Store versions will use Google Play Billing in future; until then they show no payment (2.8).</li>
+    <li>Since 2.17 Wedbook takes payments through the <b>PhonePe Payment Gateway</b>: the apps open PhonePe’s page, and the server asks PhonePe whether the payment went through — so nobody has to check a bank statement. Wedbook never sees a UPI PIN, card or bank details.</li>
+    <li>Until PhonePe activates the live account the server uses PhonePe’s <b>test</b> keys (no real money); switching to the live keys is a server setting — no app update.</li>
+    <li>Direct UPI with an admin check (before 2.17) and a Razorpay checkout are still built in and can be switched back on by the server settings. The Play Store versions pay through PhonePe too (2.8).</li>
   </ul>
 
   <h2><span class="n">7.4</span>Photos and watermarks</h2>
@@ -1036,7 +1039,7 @@
   <table>
     <thead><tr><th style="width:62mm">Item</th><th>Value</th></tr></thead>
     <tbody>
-      <tr><td class="k">Profile registration fee</td><td>₹150 per profile, one-time (UPI + admin check, cash via the agent, or a gift code)</td></tr>
+      <tr><td class="k">Profile registration fee</td><td>₹150 per profile, one-time (PhonePe, cash via the agent, or a gift code)</td></tr>
       <tr><td class="k">Communities for an agent</td><td>Up to 3 free; each further one ₹1000, one-time; admins add any free</td></tr>
       <tr><td class="k">Approval of an agent</td><td>Automatic at 10 live clients, or by an admin; permanent</td></tr>
       <tr><td class="k">Gift codes</td><td>10 free per agent, once; admins add 1–50 at a time; one code = one profile</td></tr>
@@ -1087,7 +1090,7 @@
 
   <div class="end">
     <img src="../../app/assets/logo/logo_1024.png" alt=""><img src="../../customer_app/assets/logo/logo_1024.png" alt="">
-    <p style="margin-top:2mm">Wedbook — version 2.16 · Wedbook Agent 3.7.0 · Wedbook Matrimony 3.7.0 · 15 December 2026</p>
+    <p style="margin-top:2mm">Wedbook — version 2.17 · Wedbook Agent 3.8.0 · Wedbook Matrimony 3.8.0 · 18 December 2026</p>
   </div>
 </section>
 

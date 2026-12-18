@@ -524,6 +524,8 @@ class _DemoApi extends ApiClient {
         'page': 1,
         'access': 'full',
         'gender': 'groom',
+        // A bride's family: grooms only (SPEC §9.27 F).
+        'gender_locked': true,
       };
     }
     if (path == '/customer/profiles/$_detailId') return {'profile': _detailJson()};

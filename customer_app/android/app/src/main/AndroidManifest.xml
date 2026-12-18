@@ -61,10 +61,16 @@
             <action android:name="android.intent.action.DIAL"/>
             <data android:scheme="tel"/>
         </intent>
-        <!-- url_launcher: WhatsApp / web links -->
+        <!-- url_launcher: WhatsApp / web links, and PhonePe's checkout page
+             (SPEC §9.27 B) when no in-app browser tab is available -->
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="https"/>
+        </intent>
+        <!-- url_launcher: PhonePe's checkout page in an in-app browser tab
+             (Chrome Custom Tabs, SPEC §9.27 B) — Android 11+ package visibility. -->
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService"/>
         </intent>
         <!-- url_launcher: paying the registration fee with a UPI app
              (upi://pay links, SPEC §9.20) — Android 11+ package visibility. -->

@@ -6,7 +6,6 @@ import '../../../services/api_client.dart';
 import '../../../services/auth_service.dart';
 import '../../../state/auth_state.dart';
 import '../../../state/masters_state.dart';
-import '../../../state/store_config.dart';
 import '../../strings.dart';
 import '../../theme.dart';
 import '../../widgets/searchable_lists.dart';
@@ -89,10 +88,10 @@ class _SignupScreenState extends State<SignupScreen> {
 
   // ---- step 2: details
 
-  /// No price in a Play Store build, which cannot take the payment (SPEC §9.20 G).
-  String get _tooManyMessage => StoreConfig.isPlayStore(context)
-      ? S.playTooManyCommunities(SignupScreen.maxCommunities)
-      : S.tooManyCommunities(SignupScreen.maxCommunities, AppConfig.extraCommunityFeeInr);
+  /// The same in a Play Store build: since v3.8 it pays extra communities
+  /// with PhonePe too (SPEC §9.27 C).
+  String get _tooManyMessage =>
+      S.tooManyCommunities(SignupScreen.maxCommunities, AppConfig.extraCommunityFeeInr);
 
   /// A 4th chip is refused with the rule (the server's `too_many_communities`
   /// says the same).
@@ -279,10 +278,9 @@ class _SignupScreenState extends State<SignupScreen> {
             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline),
           ),
           const SizedBox(height: 2),
+          // Both builds: more communities are paid with PhonePe (SPEC §9.27 C).
           Text(
-            StoreConfig.isPlayStore(context)
-                ? S.playSignupCommunitiesLimit(SignupScreen.maxCommunities)
-                : S.signupCommunitiesLimit(SignupScreen.maxCommunities, AppConfig.extraCommunityFeeInr),
+            S.signupCommunitiesLimit(SignupScreen.maxCommunities, AppConfig.extraCommunityFeeInr),
             style: theme.textTheme.bodySmall?.copyWith(
               color: AppColors.goldDark,
               fontWeight: FontWeight.w600,

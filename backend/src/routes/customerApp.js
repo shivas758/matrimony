@@ -677,7 +677,7 @@ const customerListSchema = listQuerySchema.omit({ mine: true, status: true });
 
 // GET /api/customer/profiles — full access: active profiles in my agent's
 // communities; guest access: active profiles everywhere, as guest cards.
-// Never my own. Gender defaults to the opposite of my oldest PAID profile's.
+// Never my own. Only the opposite gender once I have a profile (SPEC §9.27 F).
 customerRouter.get(
   '/profiles',
   requireNotSuspended,
@@ -690,13 +690,14 @@ customerRouter.get(
       delete f.q;
       if (f.sort === 'name') f.sort = 'newest';
     }
-    if (!f.gender) {
-      const mine = await one(
-        `SELECT gender FROM profiles WHERE customer_id = $1 AND paid_at IS NOT NULL ORDER BY created_at, id LIMIT 1`,
-        [req.customer.id],
-      );
-      if (mine) f.gender = mine.gender === 'bride' ? 'groom' : 'bride';
-    }
+    // A family that has added its profile sees only the other gender (SPEC §9.27 F): a
+    // groom's family brides, a bride's family grooms — whatever the app asks for, paid
+    // or not. Without a profile yet, both (the Bride / Groom switch picks one).
+    const mine = await one(`SELECT gender FROM profiles WHERE customer_id = $1 ORDER BY created_at, id LIMIT 1`, [
+      req.customer.id,
+    ]);
+    const genderLocked = Boolean(mine && (mine.gender === 'bride' || mine.gender === 'groom'));
+    if (genderLocked) f.gender = mine.gender === 'bride' ? 'groom' : 'bride';
 
     const where = [];
     const params = [];
@@ -734,6 +735,7 @@ customerRouter.get(
         page: f.page,
         limit: f.limit,
         gender: f.gender ?? null,
+        gender_locked: genderLocked,
         access,
         profiles: rows.map((r) => guestRow(r, photos.get(r.id))),
       });
@@ -755,6 +757,7 @@ customerRouter.get(
       page: f.page,
       limit: f.limit,
       gender: f.gender ?? null,
+      gender_locked: genderLocked,
       access,
       profiles: rows.map((r) => {
         const it = byProfile.get(r.id);

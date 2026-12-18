@@ -27,7 +27,7 @@ const BUSINESS = {
   grievanceOfficer: 'H Rajasekhara Reddy', // name of the Grievance Officer
   courtCity: 'Ballari', // city whose courts handle disputes
 };
-const FEES = { fee: 150, communityFee: 1000, freeCommunities: 3, approvalClients: 10, giftCodes: 10, accessDays: 3 };
+const FEES = { fee: 150, communityFee: 1000, freeCommunities: 3, approvalClients: 10, giftCodes: 10, accessDays: 3, gateway: 'PhonePe' };
 const SITE = 'https://matrimony-backend.duckdns.org';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

@@ -452,7 +452,8 @@ CREATE TABLE payments (
   amount_paise INT NOT NULL CHECK (amount_paise >= 0),
   currency TEXT NOT NULL DEFAULT 'INR',
   -- 'upi': paid straight to the owner's UPI ID, verified by an admin (SPEC §9.20)
-  provider TEXT NOT NULL CONSTRAINT payments_provider_check CHECK (provider IN ('mock','razorpay','waived','cash','upi','gift')),
+  -- 'phonepe': PhonePe Payment Gateway checkout page (SPEC §9.27)
+  provider TEXT NOT NULL CONSTRAINT payments_provider_check CHECK (provider IN ('mock','razorpay','waived','cash','upi','gift','phonepe')),
   -- 'submitted': UPI payer entered the UTR, waiting for an admin (SPEC §9.20)
   -- 'refund_due': money that arrived for an already-paid / deleted profile (SPEC §9.19 B)
   status TEXT NOT NULL DEFAULT 'created'
@@ -470,6 +471,13 @@ CREATE TABLE payments (
   verified_by INT REFERENCES agents(id),
   verified_at TIMESTAMPTZ,
   reject_reason TEXT,
+  -- 'phonepe' (SPEC §9.27): the checkout page the app opens and until when it can be paid;
+  -- PhonePe's own order id (provider_order_id is OUR merchantOrderId); 'sandbox' = test
+  -- keys, no real money moved, or 'production'
+  checkout_url TEXT,
+  checkout_expires_at TIMESTAMPTZ,
+  gateway_order_id TEXT,
+  provider_env TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   paid_at TIMESTAMPTZ
 );
@@ -478,6 +486,10 @@ CREATE UNIQUE INDEX uq_payments_profile_paid ON payments(profile_id)
   WHERE status = 'paid' AND purpose = 'profile_registration';
 CREATE UNIQUE INDEX uq_payments_razorpay_order ON payments(provider_order_id)
   WHERE provider = 'razorpay';
+CREATE UNIQUE INDEX uq_payments_phonepe_order ON payments(provider_order_id)
+  WHERE provider = 'phonepe';
+CREATE INDEX idx_payments_phonepe_open ON payments(created_at)
+  WHERE provider = 'phonepe' AND status IN ('created','failed');
 CREATE UNIQUE INDEX uq_payments_utr ON payments(utr)
   WHERE utr IS NOT NULL AND status IN ('submitted','paid');
 CREATE INDEX idx_payments_status_submitted ON payments(submitted_at) WHERE status = 'submitted';

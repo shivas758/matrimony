@@ -188,12 +188,14 @@ void main() {
       expect(PaymentService(_FakeApi()).playStore, kPlayStore);
     });
 
-    test('Play build: only mock is paid in the app; elsewhere razorpay and upi too', () {
+    test('Play build: only mock and PhonePe are paid in the app; elsewhere razorpay and upi too', () {
       for (final p in ['upi', 'razorpay', 'cashfree']) {
         expect(PaymentService.supportsInApp(p, playStore: true), isFalse, reason: p);
       }
       expect(PaymentService.supportsInApp('mock', playStore: true), isTrue);
-      for (final p in ['upi', 'razorpay', 'mock']) {
+      // PhonePe in the Play build too — the owner's decision (SPEC §9.27 G).
+      expect(PaymentService.supportsInApp('phonepe', playStore: true), isTrue);
+      for (final p in ['upi', 'razorpay', 'mock', 'phonepe']) {
         expect(PaymentService.supportsInApp(p, playStore: false), isTrue, reason: p);
       }
       expect(PaymentService.supportsInApp('cashfree', playStore: false), isFalse);

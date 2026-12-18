@@ -10,7 +10,8 @@ import { ApiError } from '../lib/errors.js';
 import { listBlocks, unblockProfile } from '../lib/moderation.js';
 import { ensureInitialGiftCodes, giftCodeCounts, listGiftCodes } from '../lib/giftCodes.js';
 import {
-  createCommunityFeePayment, paymentPublic, submitUpiPayment, upiReady,
+  communityFeeProvider, communityFeeReady, confirmAgentPayment, createCommunityFeePayment, paymentPublic,
+  startCommunityCheckout, submitUpiPayment,
 } from '../lib/payments.js';
 
 // Mounted at /api/my — agent self-service (SPEC §5 screen 10).
@@ -98,18 +99,44 @@ async function requestPayments(agentId) {
   return new Map(rows.map((r) => [r.community_request_id, r]));
 }
 
-/** A request as the app sees it: fee in rupees and its payment (SPEC §9.20 C). */
+/** The fields of a community-fee payment the app needs (SPEC §9.20 C, §9.27 C). */
+const requestPayment = (payment) =>
+  payment
+    ? (({ id, status, provider, utr, submitted_at, reject_reason, upi, phonepe }) => ({
+        id, status, provider, utr, submitted_at, reject_reason, upi, phonepe,
+      }))(paymentPublic(payment))
+    : null;
+
+/**
+ * A request as the app sees it: fee in rupees, how it is paid (`fee_provider`: 'phonepe' |
+ * 'upi', SPEC §9.27 C) and its latest payment. With PhonePe a fee request starts without a
+ * payment: POST /my/community-requests/:id/checkout opens one.
+ */
 function requestPublic(row, payment) {
   const { fee_paise: feePaise, ...rest } = row;
   return {
     ...rest,
     fee_inr: (feePaise ?? 0) / 100,
-    payment: payment
-      ? (({ id, status, utr, submitted_at, reject_reason, upi }) => ({ id, status, utr, submitted_at, reject_reason, upi }))(
-          paymentPublic(payment),
-        )
-      : null,
+    fee_provider: feePaise > 0 ? communityFeeProvider() : null,
+    payment: requestPayment(payment),
   };
+}
+
+/** One of the agent's requests, with the community name, as requestPublic. */
+async function ownRequest(agentId, requestId) {
+  const row = await one(
+    `SELECT ccr.id, ccr.status, ccr.created_at, ccr.decided_at, ccr.fee_paise,
+            c.id AS community_id, c.name AS community_name
+       FROM community_change_requests ccr JOIN communities c ON c.id = ccr.community_id
+      WHERE ccr.id = $1 AND ccr.agent_id = $2`,
+    [requestId, agentId],
+  );
+  if (!row) return null;
+  const payment = await one(
+    `SELECT * FROM payments WHERE community_request_id = $1 AND purpose = 'extra_community' ORDER BY id DESC LIMIT 1`,
+    [requestId],
+  );
+  return requestPublic(row, payment);
 }
 
 // GET /api/my/communities — current communities plus join requests (with any fee).
@@ -136,6 +163,7 @@ meRouter.get(
       requests: requests.map((r) => requestPublic(r, payments.get(r.id))),
       free_limit: config.communities.freeLimit,
       extra_fee_inr: config.communities.extraFeeInr,
+      fee_provider: communityFeeProvider(),
     });
   }),
 );
@@ -172,7 +200,9 @@ meRouter.post(
     );
     const feeInr = config.communities.extraFeeInr;
     const needsFee = !req.agent.is_admin && Number(n) >= config.communities.freeLimit && feeInr > 0;
-    if (needsFee && !upiReady()) throw new ApiError(503, 'payment_provider_error', 'UPI payments are not set up yet');
+    if (needsFee && !communityFeeReady()) {
+      throw new ApiError(503, 'payment_provider_error', 'Online payment is not set up yet');
+    }
 
     const { row, payment } = await tx(async (client) => {
       const { rows } = await client.query(
@@ -180,7 +210,11 @@ meRouter.post(
          VALUES ($1,$2,$3) RETURNING id, community_id, status, created_at, decided_at, fee_paise`,
         [req.agent.id, community_id, needsFee ? Math.round(feeInr * 100) : 0],
       );
-      const pay = needsFee ? await createCommunityFeePayment(client, req.agent.id, rows[0].id) : null;
+      // UPI: the payment to submit a UTR for. PhonePe: none yet — .../checkout opens one.
+      const pay =
+        needsFee && communityFeeProvider() === 'upi'
+          ? await createCommunityFeePayment(client, req.agent.id, rows[0].id)
+          : null;
       return { row: rows[0], payment: pay };
     });
     res.status(201).json({ community_request: requestPublic({ ...row, community_name: community.name }, payment) });
@@ -211,6 +245,33 @@ meRouter.post(
     const { utr } = parse(utrSchema, req.body ?? {});
     const payment = await submitUpiPayment(Number(req.params.id), { agentId: req.agent.id }, utr);
     res.json({ payment: paymentPublic(payment) });
+  }),
+);
+
+// POST /api/my/community-requests/:id/checkout — pay a paid request on PhonePe (SPEC §9.27 C)
+// → {community_request} whose payment carries phonepe.checkout_url (open it in the browser).
+// If an earlier order turns out to be paid, the request comes back approved instead.
+meRouter.post(
+  '/community-requests/:id/checkout',
+  asyncHandler(async (req, res) => {
+    const requestId = Number(req.params.id);
+    await startCommunityCheckout(req.agent.id, requestId);
+    res.json({ community_request: await ownRequest(req.agent.id, requestId) });
+  }),
+);
+
+// POST /api/my/payments/:id/confirm — "did my PhonePe payment go through?" (SPEC §9.27 C)
+// → {payment, community_request}: paid = the community is added; created = not finished yet.
+meRouter.post(
+  '/payments/:id/confirm',
+  asyncHandler(async (req, res) => {
+    const payment = await confirmAgentPayment(req.agent.id, Number(req.params.id));
+    res.json({
+      payment: requestPayment(payment),
+      community_request: payment.community_request_id
+        ? await ownRequest(req.agent.id, payment.community_request_id)
+        : null,
+    });
   }),
 );
 

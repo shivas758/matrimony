@@ -341,7 +341,8 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     final customer = context.watch<AuthState>().customer;
     final fee = profile?.profileFeeInr ?? customer?.profileFeeInr;
     final unpaid = profile != null && !profile.paid;
-    // The Play build offers no UPI / Razorpay: no Pay / Fix button, no UPI states (SPEC §9.20 G).
+    // The Play build offers PhonePe but no UPI / Razorpay: with those no Pay / Fix
+    // button, no UPI states (SPEC §9.20 G, §9.27 G).
     final payable = Provider.of<PaymentService>(context, listen: false)
         .offersPayment(customer?.paymentProvider ?? 'mock');
     final upi = profile == null || !payable ? null : upiStateOf(profile, customer);
@@ -555,11 +556,12 @@ String? _idOf(Profile profile, Customer? customer) {
 
 /// An unpaid profile's UPI fee that is being verified or was not verified
 /// (SPEC §9.20 B) — from the profile itself, else from the same profile in
-/// the account's `profiles[]`; null when paid or nothing to say.
+/// the account's `profiles[]`; null when paid or nothing to say. "Not
+/// verified" only while UPI is the provider ([shownUpiState]).
 ProfilePayment? upiStateOf(Profile profile, Customer? customer) {
   if (profile.paid) return null;
   final payment = profile.payment ?? customer?.myProfile(profile.id)?.payment;
-  return payment != null && (payment.isSubmitted || payment.isRejected) ? payment : null;
+  return shownUpiState(payment, customer?.paymentProvider ?? 'upi');
 }
 
 /// "3 details hidden · shown to all communities".

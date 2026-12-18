@@ -20,18 +20,20 @@ const DOWNLOADS = {
   'wedbook-matrimony.apk': 'Wedbook Matrimony',
   'wedbook-agent.apk': 'Wedbook Agent',
 };
-const UPDATED = '30 November 2026';
+const UPDATED = '18 December 2026';
 
 const fee = () => config.payments.profileFeeInr;
 const rupees = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 const biz = () => config.site.businessName;
 
-/** How the registration fee is paid with the configured provider (SPEC §9.20). */
-const upi = () => config.payments.provider !== 'razorpay';
+/** The payment gateway, if one is used: PhonePe (SPEC §9.27) or Razorpay (§9.19 B); else direct UPI (§9.20). */
+const gateway = () => ({ phonepe: 'PhonePe', razorpay: 'Razorpay' })[config.payments.provider] ?? null;
+/** How the registration fee is paid with the configured provider. */
+const upi = () => !gateway();
 const payHow = () =>
   upi()
     ? 'Pay in the app by UPI to the UPI ID shown, then enter the 12-digit UPI reference (UTR); our team verifies it, usually within a few hours on working days.'
-    : 'Pay by UPI, debit / credit card or net banking through Razorpay.';
+    : `Pay in the app by UPI, debit / credit card or net banking on the secure payment page of ${gateway()}; the payment is confirmed straight away.`;
 
 const NAV = [
   ['/', 'Home'],
@@ -231,7 +233,9 @@ siteRouter.get('/pricing', send('/pricing', 'Pricing', () => `
   <h2>For agents</h2>
   <ul>
     <li>Each community beyond the first ${config.communities.freeLimit}: ${rupees(config.communities.extraFeeInr)}
-    once, paid by UPI in Wedbook Agent and added after our team verifies the payment.</li>
+    once, ${upi()
+      ? 'paid by UPI in Wedbook Agent and added after our team verifies the payment'
+      : `paid in Wedbook Agent through ${gateway()} and added as soon as the payment is confirmed`}.</li>
   </ul>
   <p>See the <a href="/refunds">Refund &amp; Cancellation policy</a> for when the fee is refunded.</p>
 </section>`));
@@ -255,6 +259,7 @@ siteRouter.get('/terms', send('/terms', 'Terms & Conditions', () => {
     approvalClients: config.agents.approvalClients,
     giftCodes: config.agents.giftCodesPerAgent,
     accessDays: config.contactAccessDays,
+    gateway: gateway() ?? '',
     link: (href, label) => `<a href="${href}">${label}</a>`,
   })}
 </section>`;
@@ -262,7 +267,7 @@ siteRouter.get('/terms', send('/terms', 'Terms & Conditions', () => {
 
 // ---- privacy policies, one per app (SPEC §9.21) ------------------------------------
 
-const POLICY_DATE = '15 December 2026';
+const POLICY_DATE = '18 December 2026';
 
 const POLICY = {
   matrimony: {
@@ -280,8 +285,9 @@ const POLICY = {
       numbers, an "about" text and photos.</li>
       <li><b>Your choices:</b> which details others may see, which communities may see your profile, interests you send
       and receive.</li>
-      <li><b>Payments:</b> the amount, date and status of your registration fee, and the UPI reference number (UTR) you
-      type after paying. We never see your UPI PIN, card or bank details.</li>
+      <li><b>Payments:</b> the amount, date and status of your registration fee, and ${upi()
+        ? 'the UPI reference number (UTR) you type after paying'
+        : `the payment reference from ${gateway()}`}. We never see your UPI PIN, card or bank details.</li>
       <li><b>Device:</b> a notification token if you allow notifications.</li>
       <li><b>Technical logs:</b> IP address and time of requests, kept for security.</li>
     </ul>`,
@@ -312,8 +318,9 @@ const POLICY = {
       their profile.</li>
       <li><b>Your activity:</b> contact requests, approvals, holds, shortlists, shares (every share is logged) and
       decisions on your clients.</li>
-      <li><b>Payments:</b> amount, date and status of community fees, and the UPI reference number (UTR) you type. We
-      never see your UPI PIN, card or bank details.</li>
+      <li><b>Payments:</b> amount, date and status of community fees, and ${upi()
+        ? 'the UPI reference number (UTR) you type'
+        : `the payment reference from ${gateway()}`}. We never see your UPI PIN, card or bank details.</li>
       <li><b>Device:</b> a notification token if you allow notifications.</li>
       <li><b>Technical logs:</b> IP address and time of requests, kept for security.</li>
     </ul>`,
@@ -367,8 +374,11 @@ function privacyPolicy(key) {
     <li><b>Oracle Cloud Infrastructure</b> hosts our servers, database and photos.</li>
     <li><b>Google Firebase Cloud Messaging</b> delivers app notifications when they are turned on — it receives a device
     token and the notification text.</li>
-    <li><b>Your UPI app and bank</b> process UPI payments under their own terms; we only receive the reference number
-    and amount. If you pay through Google Play, Google processes the payment under its own privacy policy.</li>
+    ${upi()
+      ? `<li><b>Your UPI app and bank</b> process UPI payments under their own terms; we only receive the reference number
+    and amount. If you pay through Google Play, Google processes the payment under its own privacy policy.</li>`
+      : `<li><b>${gateway()}</b> (payment gateway) processes payments on its own secure page — it receives the amount and the
+    UPI, card or bank details you enter there; we receive only the payment status and reference.</li>`}
   </ul>
   <p>They may use the data only to provide their service to us. We share data with authorities only when Indian law
   requires it.</p>
@@ -445,14 +455,14 @@ siteRouter.get('/refunds', send('/refunds', 'Refund & Cancellation', () => `
       ? `<li>If money left your account but the app says the payment could not be verified, contact us with the UPI
     reference (UTR) — we check it with our bank and either confirm the payment or refund it.</li>`
       : `<li>If money was deducted but the app shows the payment did not complete, it is either confirmed within a few
-    minutes or returned automatically to your account by the bank / Razorpay.</li>`}
+    minutes or returned automatically to your account by the bank / ${gateway()}.</li>`}
   </ul>
   <h3>Extra communities (agents)</h3>
-  <p>If our team does not approve a community you paid for, the fee is refunded in full.</p>
+  <p>If a community you paid for is not added to your account, the fee is refunded in full.</p>
   <h3>How refunds are paid</h3>
   <p>${upi()
     ? 'Refunds are sent by UPI or bank transfer to the account the payment came from'
-    : 'Refunds go back to the original payment method (UPI, card or bank account) through Razorpay'}, usually within
+    : `Refunds go back to the original payment method (UPI, card or bank account) through ${gateway()}`}, usually within
   5–7 working days after we process them.</p>
   <h3>Cancelling a profile</h3>
   <p>An unpaid profile can be deleted in the app at any time. A paid profile is deleted with your agent's approval.</p>

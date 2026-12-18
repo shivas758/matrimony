@@ -1350,7 +1350,10 @@ async function main() {
   check('sees the bride in community B (agent C is in B too)', 1, await seesInBrowse('q=Scope%20Test%20Bride', SBID));
   check('bride outside the agent\'s communities is NOT listed', 0, await seesInBrowse('q=Scope%20Outside', OBID));
   check('grooms are not listed by default', 0, await seesInBrowse('q=Scope%20Test%20Groom', SGID));
-  check('gender=groom overrides the default', 1, await seesInBrowse('gender=groom&q=Scope%20Test%20Groom', SGID));
+  // SPEC §9.27 F: with a profile of my own only the other gender — asking for grooms changes nothing.
+  check('gender=groom is ignored once I have a profile', 0, await seesInBrowse('gender=groom&q=Scope%20Test%20Groom', SGID));
+  const lockedPage = (await api('GET', '/api/customer/profiles?gender=groom', K1)).body;
+  check('… the page says brides, locked', 'bride,true', `${lockedPage?.gender},${lockedPage?.gender_locked}`);
   check('own profile is never listed', 0, await seesInBrowse('gender=groom&q=Kiran%20Customer', K1PID));
   check('community filter narrows within scope', 0, await seesInBrowse(`community_id=${COMM_A}&q=Scope%20Test%20Bride`, SBID));
   // `mine` / `status` are not customer filters (SPEC §9.9): they are ignored, never honoured.
@@ -1823,7 +1826,7 @@ async function main() {
   assertTrue('occupation types seeded', (m.occupation_types?.length ?? 0) >= 5);
   const OCC2 = m.occupation_types?.[1]?.id;
   const ff = await apiForm('POST', '/api/profiles', A, {
-    full_name: 'Fields Test Groom', gender: 'groom', dob: '1992-11-11', height_cm: 178, community_id: COMM_A,
+    full_name: 'Fields Test Bride', gender: 'bride', dob: '1992-11-11', height_cm: 165, community_id: COMM_A,
     nationality_id: INDIA, work_country_id: USA, occupation_type_id: OCC2, other_income: 'Rental 2 LPA',
     birth_state: 'Telangana', birth_country_id: INDIA, father_occupation: 'Farmer', mother_occupation: 'Homemaker',
     education_levels: JSON.stringify([{ level: 'graduation', details: 'B.Tech', country_id: USA }, { level: '10th', details: 'SSC' }]),
@@ -1898,7 +1901,7 @@ async function main() {
   const ffPdf = await raw(`${BASE}/api/profiles/${FFID}/share`, { method: 'POST', token: C, json: { method: 'pdf' } });
   check('PDF renders 200', 200, ffPdf.status);
   assertTrue('PDF starts with %PDF', ffPdf.buffer.subarray(0, 4).toString() === '%PDF');
-  const ffCustomerRow = (await api('GET', '/api/customer/profiles?gender=groom&q=Fields%20Test', K1)).body?.profiles?.find((x) => x.id === FFID);
+  const ffCustomerRow = (await api('GET', '/api/customer/profiles?q=Fields%20Test', K1)).body?.profiles?.find((x) => x.id === FFID);
   check('customer browse row carries work_country', 'United States', ffCustomerRow?.work_country?.name);
   check('customer browse row carries occupation_type', m.occupation_types?.[1]?.name, ffCustomerRow?.occupation_type?.name);
   check('customer browse row omits father_occupation', false, 'father_occupation' in (ffCustomerRow || {}));
@@ -2058,6 +2061,8 @@ async function main() {
   const gOther = await api('GET', `/api/customer/profiles?limit=100&community_id=${COMM_B}&gender=bride`, G);
   assertTrue("guest sees other communities too (B's bride)", gOther.body?.profiles?.some((x) => x.id === SBID));
   check('no default gender for a guest', null, (await api('GET', '/api/customer/profiles', G)).body?.gender);
+  check('… and not locked (no profile yet)', false, (await api('GET', '/api/customer/profiles?gender=groom', G)).body?.gender_locked);
+  check('… the Bride / Groom choice still works', 'groom', (await api('GET', '/api/customer/profiles?gender=groom', G)).body?.gender);
   const gSearch = await api('GET', '/api/customer/profiles?q=Priya%20Kumari&limit=100', G);
   assertTrue('name search is ignored for guests (no name probing)', (gSearch.body?.total ?? 0) > 1);
   const gDetail = await api('GET', `/api/customer/profiles/${PID}`, G);
@@ -2085,10 +2090,13 @@ async function main() {
   check('… no ID without an agent', null, gNoAgent.body?.profile?.profile_code);
   check('… payment_pending', 'payment_pending', gNoAgent.body?.profile?.visibility);
   check('a guest edits it 200', 'Draft', (await api('PATCH', `/api/customer/my-profiles/${gNoAgent.body?.profile?.id}`, G, { about: 'Draft' })).body?.profile?.about);
+  const draftLock = (await api('GET', '/api/customer/profiles?gender=groom', G)).body;
+  check('an unpaid groom draft already locks browsing to brides (SPEC §9.27 F)', 'bride,true', `${draftLock?.gender},${draftLock?.gender_locked}`);
   check('paying needs an agent first 403', 'agent_required', (await api('POST', `/api/customer/my-profiles/${gNoAgent.body?.profile?.id}/payment`, G)).body?.error);
   check('… nobody\'s upload: agents cannot open it', 404, (await api('GET', `/api/profiles/${gNoAgent.body?.profile?.id}`, C)).status);
   check('… admins see it (hidden, no uploader)', null, (await api('GET', `/api/profiles/${gNoAgent.body?.profile?.id}`, ADMIN)).body?.profile?.uploaded_by);
   check('delete the draft 200', 200, (await api('DELETE', `/api/customer/my-profiles/${gNoAgent.body?.profile?.id}`, G)).status);
+  check('… unlocked again without a profile', false, (await api('GET', '/api/customer/profiles', G)).body?.gender_locked);
 
   // Directory is open to guests; linking an agent.
   const gDir = await api('GET', '/api/customer/agents', G);

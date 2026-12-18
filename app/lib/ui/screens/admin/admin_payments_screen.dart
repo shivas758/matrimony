@@ -14,11 +14,13 @@ import '../clients/client_widgets.dart' show confirmAction;
 /// Payments to verify (SPEC §9.20 D): UPI payments whose payer entered a
 /// UTR. The admin compares the UTR and amount with their bank / UPI app,
 /// then approves (profile fee settled / community added) or rejects with a
-/// reason the payer sees.
+/// reason the payer sees. Since v3.8 the lists also hold PhonePe payments
+/// (paid / failed / refund due, SPEC §9.27 D) — confirmed by PhonePe, never
+/// approved by hand, marked TEST while PhonePe runs on its test keys.
 class AdminPaymentsScreen extends StatefulWidget {
   const AdminPaymentsScreen({super.key, this.initialStatus = PaymentStatus.submitted});
 
-  /// `submitted` (to verify), `paid`, `failed` or `all`.
+  /// `submitted` (to verify), `paid`, `failed`, `refund_due` or `all`.
   final String initialStatus;
 
   @override
@@ -30,6 +32,7 @@ class _AdminPaymentsScreenState extends State<AdminPaymentsScreen> {
     (PaymentStatus.submitted, S.filterToVerify),
     (PaymentStatus.paid, S.filterPaid),
     (PaymentStatus.failed, S.filterRejected),
+    (PaymentStatus.refundDue, S.filterRefundDue),
     ('all', S.filterAll),
   ];
 
@@ -182,7 +185,9 @@ class _AdminPaymentsScreenState extends State<AdminPaymentsScreen> {
 }
 
 /// One payment: amount, the UTR (large, tap to copy), reference, who paid
-/// and for what, when; Approve / Reject while it waits for verification.
+/// and for what, when; Approve / Reject while a UPI payment waits for
+/// verification. A PhonePe payment shows "PhonePe" (and "TEST" on test
+/// keys), its order and transaction ids instead of a UTR, and no buttons.
 class AdminPaymentTile extends StatelessWidget {
   const AdminPaymentTile({
     super.key,
@@ -197,21 +202,28 @@ class AdminPaymentTile extends StatelessWidget {
   final VoidCallback onApprove;
   final VoidCallback onReject;
 
-  static (String, Color) statusLabel(String status, ColorScheme scheme) => switch (status) {
-    PaymentStatus.submitted => (S.statusToVerify, AppColors.warning),
-    PaymentStatus.paid => (S.statusPaid, AppColors.success),
-    PaymentStatus.failed => (S.statusRejected, scheme.error),
-    PaymentStatus.refundDue => (S.statusRefundDue, scheme.error),
-    PaymentStatus.created => (S.statusAwaitingPayment, scheme.outline),
-    _ => (status, scheme.outline),
-  };
+  /// [phonepe]: a failed PhonePe payment did not go through — nobody rejected it.
+  static (String, Color) statusLabel(String status, ColorScheme scheme, {bool phonepe = false}) =>
+      switch (status) {
+        PaymentStatus.submitted => (S.statusToVerify, AppColors.warning),
+        PaymentStatus.paid => (S.statusPaid, AppColors.success),
+        PaymentStatus.failed => (phonepe ? S.statusFailed : S.statusRejected, scheme.error),
+        PaymentStatus.refundDue => (S.statusRefundDue, scheme.error),
+        PaymentStatus.created => (S.statusAwaitingPayment, scheme.outline),
+        _ => (status, scheme.outline),
+      };
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final p = payment;
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline);
-    final (statusText, statusColor) = statusLabel(p.status, theme.colorScheme);
+    final (statusText, statusColor) =
+        statusLabel(p.status, theme.colorScheme, phonepe: p.isPhonepe);
+    final ids = <(String, String)>[
+      if (p.isPhonepe && p.orderId != null) (S.phonepeOrderId, p.orderId!),
+      if (p.isPhonepe && p.transactionId != null) (S.phonepeTransactionId, p.transactionId!),
+    ];
 
     final who = <String>[
       if (p.customer != null)
@@ -264,6 +276,58 @@ class AdminPaymentTile extends StatelessWidget {
               StatusChip(label: statusText, color: statusColor),
             ],
           ),
+          if (p.isPhonepe) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                const StatusChip(
+                  key: ValueKey('chip-phonepe'),
+                  label: S.providerPhonepe,
+                  color: AppColors.navy,
+                ),
+                // PhonePe test keys: no real money moved (SPEC §9.27 D).
+                if (p.test)
+                  const StatusChip(
+                    key: ValueKey('chip-test'),
+                    label: S.testChip,
+                    color: AppColors.warning,
+                    icon: Icons.science_outlined,
+                  ),
+              ],
+            ),
+            if (p.test) ...[
+              const SizedBox(height: 4),
+              Text(
+                S.phonepeTestPaymentNote,
+                style: theme.textTheme.bodySmall?.copyWith(color: AppColors.warning),
+              ),
+            ],
+          ],
+          if (ids.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            for (final (label, value) in ids)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('$label: ', style: muted),
+                    Expanded(
+                      child: SelectableText(
+                        value,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.navyDeep,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
           if (p.utr != null) ...[
             const SizedBox(height: 10),
             Material(
@@ -335,6 +399,11 @@ class AdminPaymentTile extends StatelessWidget {
           ],
           if (p.isPaid && p.verifiedAt != null)
             Text('${S.verifiedOn} ${formatDateTime(p.verifiedAt)}', style: muted),
+          // PhonePe: when PhonePe confirmed it (a refund-due row was paid too).
+          if (p.isPhonepe && p.paidAt != null) ...[
+            const SizedBox(height: 4),
+            Text('${S.paidOn} ${formatDateTime(p.paidAt)}', style: muted),
+          ],
           if (p.rejectReason != null && !p.isPaid) ...[
             const SizedBox(height: 4),
             Text(
@@ -342,7 +411,18 @@ class AdminPaymentTile extends StatelessWidget {
               style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
             ),
           ],
-          if (p.isSubmitted) ...[
+          // e.g. "Community request rejected — refund it".
+          if (p.note != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              '${S.noteLabel}: ${p.note}',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: p.isRefundDue ? theme.colorScheme.error : null,
+              ),
+            ),
+          ],
+          // Only a UPI payment's UTR is checked by hand — PhonePe confirms its own.
+          if (p.canDecide) ...[
             const SizedBox(height: 10),
             LockNote(text: S.paymentsCheckHint, icon: Icons.info_outline_rounded),
             const SizedBox(height: 10),

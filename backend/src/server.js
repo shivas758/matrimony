@@ -31,6 +31,7 @@ import { startPushWorker } from './lib/pushWorker.js';
 import { agentChangeRouter, clientsRouter, interestsRouter } from './routes/clients.js';
 import { registrationRouter } from './routes/registration.js';
 import { siteRouter } from './routes/site.js';
+import { paymentReturnRouter } from './routes/paymentReturn.js';
 import { handleRazorpayWebhook } from './lib/payments.js';
 import { asyncHandler } from './lib/errors.js';
 
@@ -124,6 +125,9 @@ app.use('/api/agent-change-requests', ...active, agentChangeRouter);
 
 // ---- admin only ------------------------------------------------------------
 app.use('/api/admin', requireAuth, requireActive, requireAdmin, adminRouter);
+
+// ---- PhonePe (SPEC §9.27 E): the page the checkout returns to + the webhook ----
+app.use(paymentReturnRouter);
 
 // ---- public website at the root (SPEC §9.19 E): policies + app downloads ----
 app.use(siteRouter);

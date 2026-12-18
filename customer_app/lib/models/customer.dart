@@ -252,7 +252,7 @@ class Customer {
 
   /// 'mock' | 'razorpay' (in-app checkout since v3.1, SPEC §9.19 B) |
   /// 'upi' (pay to the owner's UPI ID, an admin verifies the UTR — v3.2,
-  /// SPEC §9.20).
+  /// SPEC §9.20) | 'phonepe' (the PhonePe gateway, v3.8 — SPEC §9.27).
   final String paymentProvider;
   final UnlockChecklist unlock;
 
@@ -284,6 +284,15 @@ class Customer {
       if (p.id == id) return p;
     }
     return null;
+  }
+
+  /// My own profile's gender — 'bride' / 'groom' of my oldest profile (paid
+  /// or not), null without one. With it Browse shows only the other gender
+  /// (SPEC §9.27 F).
+  String? get ownGender {
+    if (profiles.isEmpty) return null;
+    final g = profiles.first.gender;
+    return g == 'bride' || g == 'groom' ? g : null;
   }
 
   /// My live profiles that can express interest in someone of [targetGender].

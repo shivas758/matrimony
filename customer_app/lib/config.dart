@@ -6,11 +6,12 @@
 /// Override at build time, e.g.
 ///   flutter run --dart-define=API_BASE_URL=http://192.168.1.5:3000
 ///   flutter build apk --release --dart-define=API_BASE_URL=https://profiles.example.in
-/// The Google Play build (`--dart-define=STORE=play`, SPEC §9.20 G): Play only
-/// allows Google Play Billing for in-app features, so this build offers no
-/// other payment (no UPI, no Razorpay) — the checkout says online payment
-/// isn't available yet. The WhatsApp APKs leave it off. Screens read it
-/// through [PaymentService.playStore] so tests can flip it.
+/// The Google Play build (`--dart-define=STORE=play`, SPEC §9.20 G): it
+/// offers the PhonePe gateway like the APKs (the owner's decision, SPEC
+/// §9.27 G) but no direct UPI and no Razorpay — with those providers the
+/// checkout says online payment isn't available yet. The WhatsApp APKs leave
+/// it off. Screens read it through [PaymentService.playStore] so tests can
+/// flip it.
 const bool kPlayStore = String.fromEnvironment('STORE') == 'play';
 
 class AppConfig {

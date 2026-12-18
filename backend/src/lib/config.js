@@ -38,6 +38,36 @@ function serviceAccount() {
     return null;
   }
 }
+/** PhonePe PG settings (SPEC §9.27); the URLs follow PHONEPE_ENV unless a test overrides them. */
+function phonepeConfig() {
+  const env = (process.env.PHONEPE_ENV || 'sandbox').toLowerCase() === 'production' ? 'production' : 'sandbox';
+  const live = env === 'production';
+  const strip = (u) => u.replace(/\/+$/, '');
+  return {
+    env,
+    clientId: (process.env.PHONEPE_CLIENT_ID || '').trim(),
+    clientSecret: (process.env.PHONEPE_CLIENT_SECRET || '').trim(),
+    clientVersion: (process.env.PHONEPE_CLIENT_VERSION || '1').trim(),
+    // Dashboard → Developer Settings → Webhook (SHA: username + password). Optional:
+    // the return page and the apps' checks settle payments without it.
+    webhookUsername: process.env.PHONEPE_WEBHOOK_USERNAME || '',
+    webhookPassword: process.env.PHONEPE_WEBHOOK_PASSWORD || '',
+    // Minutes an order (its checkout page) stays payable: PhonePe allows 5–60.
+    orderMinutes: Math.min(60, Math.max(5, Number(process.env.PHONEPE_ORDER_MINUTES || 20))),
+    // Test hooks only (backend/test/providers.mjs points them at a local fake).
+    authUrl: strip(
+      process.env.PHONEPE_AUTH_URL ||
+        (live
+          ? 'https://api.phonepe.com/apis/identity-manager/v1/oauth/token'
+          : 'https://api-preprod.phonepe.com/apis/pg-sandbox/v1/oauth/token'),
+    ),
+    apiBase: strip(
+      process.env.PHONEPE_API_BASE ||
+        (live ? 'https://api.phonepe.com/apis/pg' : 'https://api-preprod.phonepe.com/apis/pg-sandbox'),
+    ),
+  };
+}
+
 const fcmServiceAccount = serviceAccount();
 const fcmReady = Boolean(firebase.projectId && fcmServiceAccount);
 const pushProvider = (process.env.PUSH_PROVIDER || (fcmReady ? 'fcm' : 'off')).toLowerCase();
@@ -132,7 +162,7 @@ export const config = {
   // confirms any checkout; 'razorpay' creates real orders and checks the
   // checkout signature. Switching provider needs no backend code change.
   payments: {
-    provider: ['razorpay', 'upi'].includes(paymentProvider) ? paymentProvider : 'mock',
+    provider: ['razorpay', 'upi', 'phonepe'].includes(paymentProvider) ? paymentProvider : 'mock',
     profileFeeInr: Number(process.env.PROFILE_FEE_INR || 150),
     // One profile per customer (SPEC §9.17) — also enforced by the database
     // (uq_profiles_one_per_customer, migration 009), so this is not an env knob.
@@ -151,6 +181,11 @@ export const config = {
       vpa: (process.env.UPI_PAYEE_VPA || '').trim(),
       name: (process.env.UPI_PAYEE_NAME || 'Wedbook').trim(),
     },
+    // PhonePe Payment Gateway, Standard Checkout (SPEC §9.27). PAYMENT_PROVIDER=phonepe
+    // makes it the customers' fee AND the agents' extra-community fee. PHONEPE_ENV
+    // picks PhonePe's test system ('sandbox': test keys, no real money) or the live
+    // one ('production'); switching keys needs no app update.
+    phonepe: phonepeConfig(),
   },
 
   // ---- Agent communities (SPEC §9.20 C): the first COMMUNITY_FREE_LIMIT are free,

@@ -9,8 +9,10 @@ import '../models/payment.dart';
 import 'api_client.dart';
 
 /// A request to join one more community (SPEC §2). Beyond the free ones it
-/// carries a one-time fee paid by UPI (SPEC §9.20 C): the agent's own rows
-/// have the whole [payment]; the admin's rows only its id, status and UTR.
+/// carries a one-time fee (SPEC §9.20 C) paid by UPI (an admin verifies it)
+/// or, since v3.8, with PhonePe (SPEC §9.27 C — the community is added as
+/// soon as the payment is confirmed). The agent's own rows have the whole
+/// [payment] and [feeProvider]; the admin's rows only its id, status and UTR.
 class CommunityRequest {
   const CommunityRequest({
     required this.id,
@@ -24,6 +26,7 @@ class CommunityRequest {
     this.agentCode,
     this.createdAt,
     this.feeInr = 0,
+    this.feeProvider,
     this.payment,
     this.paymentId,
     this.paymentStatus,
@@ -44,7 +47,12 @@ class CommunityRequest {
   /// 0 = a free request; otherwise the one-time fee in ₹.
   final int feeInr;
 
+  /// How the fee is paid — [PaymentProvider.phonepe] or [PaymentProvider.upi];
+  /// null for a free request (and from older servers: UPI).
+  final String? feeProvider;
+
   /// The agent's own rows (`GET /my/communities`, `POST /my/community-requests`).
+  /// With PhonePe a new fee request has none until its first checkout.
   final UpiPayment? payment;
 
   /// The admin's rows (`GET /admin/community-requests`).
@@ -53,7 +61,11 @@ class CommunityRequest {
   final String? utr;
 
   bool get isPending => status == 'pending';
+  bool get isApproved => status == 'approved';
   bool get hasFee => feeInr > 0;
+
+  /// The fee is paid on PhonePe (SPEC §9.27 C) rather than by UPI + UTR.
+  bool get paysWithPhonepe => hasFee && feeProvider == PaymentProvider.phonepe;
 
   /// The fee payment's status from either shape of row; null when free.
   String? get feePaymentStatus => payment?.status ?? paymentStatus;
@@ -61,11 +73,14 @@ class CommunityRequest {
   /// The fee payment's UTR from either shape of row.
   String? get feeUtr => payment?.utr ?? utr;
 
-  /// A pending fee request whose UTR has not been accepted yet: never sent
-  /// (`created`) or rejected by the admin (`failed`).
+  /// A pending fee request still to be paid. UPI: the UTR was never sent
+  /// (`created`) or the admin rejected it (`failed`). PhonePe: no order yet,
+  /// an order not finished (`created`) or one that did not go through
+  /// (`failed`) — but not an older UPI payment waiting for an admin.
   bool get needsPayment {
     if (!isPending || !hasFee) return false;
     final s = feePaymentStatus;
+    if (paysWithPhonepe && s == null) return true;
     return s == PaymentStatus.created || s == PaymentStatus.failed;
   }
 
@@ -81,6 +96,7 @@ class CommunityRequest {
         agentCode: j['agent_code'] as String?,
         createdAt: DateTime.tryParse('${j['created_at']}')?.toLocal(),
         feeInr: (j['fee_inr'] as num?)?.toInt() ?? 0,
+        feeProvider: j['fee_provider'] as String?,
         payment: UpiPayment.fromJsonOrNull(j['payment']),
         paymentId: (j['payment_id'] as num?)?.toInt(),
         paymentStatus: j['payment_status'] as String?,
@@ -89,19 +105,28 @@ class CommunityRequest {
 }
 
 /// `GET /my/communities` (SPEC §9.20 C): my communities, my requests, and
-/// the fee rule — [freeLimit] communities free, then [extraFeeInr] each.
+/// the fee rule — [freeLimit] communities free, then [extraFeeInr] each,
+/// paid the [feeProvider] way.
 class MyCommunities {
   const MyCommunities({
     required this.communities,
     required this.requests,
     this.freeLimit = AppConfig.communityFreeLimit,
     this.extraFeeInr = AppConfig.extraCommunityFeeInr,
+    this.feeProvider = PaymentProvider.upi,
   });
 
   final List<MasterItem> communities;
   final List<CommunityRequest> requests;
   final int freeLimit;
   final int extraFeeInr;
+
+  /// How a paid community is paid: [PaymentProvider.phonepe] (added as soon
+  /// as PhonePe confirms, SPEC §9.27 C) or [PaymentProvider.upi] (an admin
+  /// verifies the UTR, SPEC §9.20 C). Older servers send none: UPI.
+  final String feeProvider;
+
+  bool get paysWithPhonepe => feeProvider == PaymentProvider.phonepe;
 
   List<CommunityRequest> get pending => requests.where((r) => r.isPending).toList();
 
@@ -125,6 +150,28 @@ class MyCommunities {
             .toList(),
         freeLimit: (j['free_limit'] as num?)?.toInt() ?? AppConfig.communityFreeLimit,
         extraFeeInr: (j['extra_fee_inr'] as num?)?.toInt() ?? AppConfig.extraCommunityFeeInr,
+        feeProvider: j['fee_provider'] as String? ?? PaymentProvider.upi,
+      );
+}
+
+/// `POST /my/payments/:id/confirm` (SPEC §9.27 C): the payment after the
+/// server asked PhonePe, and its community request. [payment] `paid` → the
+/// community is already added; `failed` → it did not go through; `created`
+/// → not finished / not confirmed yet.
+class CommunityPaymentCheck {
+  const CommunityPaymentCheck({this.payment, this.request});
+
+  final UpiPayment? payment;
+  final CommunityRequest? request;
+
+  bool get isPaid => (payment?.isPaid ?? false) || (request?.isApproved ?? false);
+  bool get isFailed => !isPaid && (payment?.isFailed ?? false);
+
+  factory CommunityPaymentCheck.fromJson(Map<String, dynamic> j) => CommunityPaymentCheck(
+        payment: UpiPayment.fromJsonOrNull(j['payment']),
+        request: j['community_request'] is Map<String, dynamic>
+            ? CommunityRequest.fromJson(j['community_request'] as Map<String, dynamic>)
+            : null,
       );
 }
 
@@ -529,13 +576,31 @@ class MyAccountService {
   Future<MyCommunities> communities() async =>
       MyCommunities.fromJson(await _api.get('/my/communities'));
 
-  /// Beyond the free limit the request comes back with `fee_inr` and a UPI
-  /// payment to make (SPEC §9.20 C); `503 payment_provider_error` while UPI
-  /// is not set up on the server.
+  /// Beyond the free limit the request comes back with `fee_inr` and its
+  /// `fee_provider`: UPI with the payment to make (SPEC §9.20 C), PhonePe
+  /// with no payment yet — [startCommunityCheckout] opens one (§9.27 C).
+  /// `503 payment_provider_error` while payments are not set up on the server.
   Future<CommunityRequest> requestCommunity(int communityId) async {
     final json = await _api.post('/my/community-requests', body: {'community_id': communityId});
     return CommunityRequest.fromJson(json['community_request'] as Map<String, dynamic>);
   }
+
+  /// PhonePe (SPEC §9.27 C): the request with a payable order — open its
+  /// `payment.phonepe.checkoutUrl`. The server reuses an open order or makes
+  /// a new one; when an earlier order turns out to be paid the request comes
+  /// back `approved` (payment `paid`) instead. `409 wrong_status` (no longer
+  /// pending), `400 no_fee`, `409 payment_under_review` (an older UPI payment
+  /// waits for an admin), `503 payment_provider_error`, `404`.
+  Future<CommunityRequest> startCommunityCheckout(int requestId) async {
+    final json = await _api.post('/my/community-requests/$requestId/checkout');
+    return CommunityRequest.fromJson(json['community_request'] as Map<String, dynamic>);
+  }
+
+  /// PhonePe (SPEC §9.27 C): "did my payment go through?" — the server asks
+  /// PhonePe. `paid` = the community is already added. `400 wrong_provider`
+  /// for a UPI payment, `404` when it is not mine.
+  Future<CommunityPaymentCheck> confirmCommunityPayment(int paymentId) async =>
+      CommunityPaymentCheck.fromJson(await _api.post('/my/payments/$paymentId/confirm'));
 
   /// The 12-digit UTR of my fee payment → `submitted` (an admin checks it).
   /// `409 utr_already_used` / `409 wrong_status`. Returns the updated

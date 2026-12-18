@@ -12,6 +12,9 @@ import 'browse_filters.dart';
 ///
 /// The server answers with `access` (SPEC §9.12): 'guest' → locked teaser
 /// cards (no name; no name search), 'full' → normal cards.
+/// Once the family has added its profile the server shows only the other
+/// gender (`gender_locked`, SPEC §9.27 F) — [genderLocked], no Bride / Groom
+/// choice.
 /// A 403 `account_*` (suspended) is a state of its own rather than an error.
 class BrowseState extends ChangeNotifier {
   BrowseState(this._service);
@@ -34,7 +37,15 @@ class BrowseState extends ChangeNotifier {
   int _page = 1;
   int _total = 0;
   String? _access;
+  bool _genderLocked = false;
   Timer? _searchDebounce;
+
+  /// Bumped by every (re)load so an older answer still on its way is dropped.
+  int _loadGen = 0;
+
+  /// My own profile's gender as last seen ([syncOwnGender]), per customer.
+  int? _ownGenderCustomer;
+  String? _ownGender;
 
   BrowseFilters get filters => _filters;
   List<Profile> get profiles => List.unmodifiable(_profiles);
@@ -52,6 +63,10 @@ class BrowseState extends ChangeNotifier {
   bool get isGuest => _access != 'full';
   bool get isEmpty => !_loading && _error == null && _blockedCode == null && _profiles.isEmpty;
 
+  /// The family has added its profile: only the other gender is shown —
+  /// [filters]' gender, no Bride / Groom choice (SPEC §9.27 F).
+  bool get genderLocked => _genderLocked;
+
   /// Loads once per signed-in customer; a different customer starts clean.
   Future<void> ensureLoaded(int customerId) async {
     if (_started && _customerId == customerId) return;
@@ -59,6 +74,7 @@ class BrowseState extends ChangeNotifier {
     _started = true;
     _filters = BrowseFilters.empty;
     _access = null;
+    _genderLocked = false;
     await _load(reset: true);
   }
 
@@ -71,6 +87,24 @@ class BrowseState extends ChangeNotifier {
     await _load(reset: true);
   }
 
+  /// [customerId]'s own profile gender — 'bride' / 'groom', null without a
+  /// profile. The first call for a customer only records it; a different one
+  /// later (the family added or deleted its profile, or changed its gender)
+  /// reloads at once: the server now shows only the other gender, or both
+  /// again (SPEC §9.27 F).
+  Future<void> syncOwnGender(int customerId, String? gender) async {
+    final changed = _ownGenderCustomer == customerId && _ownGender != gender;
+    _ownGenderCustomer = customerId;
+    _ownGender = gender;
+    if (!changed || !_started || _customerId != customerId) return;
+    // Show the new state straight away; the answer confirms it.
+    _genderLocked = gender != null;
+    _filters = gender == null
+        ? _filters.copyWith(clearGender: true)
+        : _filters.copyWith(gender: gender == 'bride' ? 'groom' : 'bride');
+    await _load(reset: true);
+  }
+
   Future<void> refresh() => _load(reset: true);
 
   Future<void> setFilters(BrowseFilters next) async {
@@ -78,9 +112,12 @@ class BrowseState extends ChangeNotifier {
     await _load(reset: true);
   }
 
-  /// Bride / Groom toggle; tapping the selected one again clears it.
-  Future<void> setGender(String? gender) =>
-      setFilters(gender == null ? _filters.copyWith(clearGender: true) : _filters.copyWith(gender: gender));
+  /// Bride / Groom toggle; tapping the selected one again clears it. Not
+  /// while the gender is locked.
+  Future<void> setGender(String? gender) async {
+    if (_genderLocked) return;
+    await setFilters(gender == null ? _filters.copyWith(clearGender: true) : _filters.copyWith(gender: gender));
+  }
 
   /// Debounced so typing in the search box doesn't hammer the API.
   void setSearch(String text) {
@@ -104,8 +141,11 @@ class BrowseState extends ChangeNotifier {
     if (_loading || _loadingMore || !hasMore) return;
     _loadingMore = true;
     notifyListeners();
+    final gen = _loadGen;
     try {
       final page = await _service.list(_query(_page + 1));
+      // Reloaded meanwhile — this page belongs to the old list.
+      if (gen != _loadGen) return;
       _page += 1;
       _total = page.total;
       _profiles.addAll(page.profiles);
@@ -142,6 +182,7 @@ class BrowseState extends ChangeNotifier {
   }
 
   Future<void> _load({bool reset = false}) async {
+    final gen = ++_loadGen;
     if (reset) {
       _page = 1;
       _profiles.clear();
@@ -153,25 +194,34 @@ class BrowseState extends ChangeNotifier {
     notifyListeners();
     try {
       final page = await _service.list(_query(_page));
+      // A newer load (filters changed, my profile added …) replaced this one.
+      if (gen != _loadGen) return;
       _access = page.access;
       _total = page.total;
-      // With full access the server picks the opposite gender of my first
-      // paid profile — show it on the toggle.
-      if (_filters.gender == null && page.gender != null) {
+      _genderLocked = page.genderLocked;
+      if (page.genderLocked) {
+        // I have added my profile: only the other gender, whatever was
+        // chosen (SPEC §9.27 F).
+        _filters = _filters.copyWith(gender: page.gender);
+      } else if (_filters.gender == null && page.gender != null) {
+        // The server's default — show it on the toggle.
         _filters = _filters.copyWith(gender: page.gender);
       }
       _profiles
         ..clear()
         ..addAll(page.profiles);
     } on ApiException catch (e) {
+      if (gen != _loadGen) return;
       if (e.isAccountBlocked) {
         _blockedCode = e.code;
       } else {
         _error = e.message;
       }
     } finally {
-      _loading = false;
-      notifyListeners();
+      if (gen == _loadGen) {
+        _loading = false;
+        notifyListeners();
+      }
     }
   }
 

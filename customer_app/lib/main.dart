@@ -6,6 +6,7 @@ import 'config.dart';
 import 'models/notification.dart';
 import 'services/agents_service.dart';
 import 'services/api_client.dart';
+import 'services/checkout_launcher.dart';
 import 'services/customer_auth_service.dart';
 import 'services/link_launcher.dart';
 import 'services/payment_service.dart';
@@ -76,6 +77,8 @@ class GandharvaApp extends StatelessWidget {
         // pages such as account deletion (SPEC §9.20 F) in the browser.
         Provider<UpiLauncher>.value(value: const UrlUpiLauncher()),
         Provider<LinkLauncher>.value(value: const UrlLinkLauncher()),
+        // PhonePe's checkout page in an in-app browser tab (SPEC §9.27 B).
+        Provider<CheckoutLauncher>.value(value: const UrlCheckoutLauncher()),
         // The home shell's selected tab — app-wide so notification taps
         // (list and push) can switch it.
         ChangeNotifierProvider<HomeTab>(create: (_) => HomeTab()),

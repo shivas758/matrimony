@@ -64,6 +64,10 @@ Applied so far:
   `customers.password_hash` / `password_set_at`, otp purposes `agent_reset` / `customer_reset`
   (a `DO` block that never narrows a later form). Data: first run only, every existing customer
   gets the password `123456`
+- `017_profession_groups.sql` — professions under headings (SPEC §9.25 B), seeded once
+- `018_phonepe_payments.sql` — PhonePe Payment Gateway (SPEC §9.27): provider `phonepe`,
+  `payments.checkout_url` / `checkout_expires_at` / `gateway_order_id` / `provider_env` and a
+  unique PhonePe order index (a `DO` block that only widens the provider check)
 
 **Re-runs:** `deploy/update.sh` applies every file on every deploy, in order. A migration must never
 *narrow* something a later one widened: 007 and 011 only touch the payments checks while those are

@@ -10,9 +10,11 @@ import '../../../state/auth_state.dart';
 import '../../strings.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import 'phonepe_checkout.dart';
 import 'upi_checkout.dart';
 
-/// The registration-fee checkout for one profile (SPEC §9.12, §9.19 B, §9.20).
+/// The registration-fee checkout for one profile (SPEC §9.12, §9.19 B, §9.20,
+/// §9.27).
 /// - `mock`: amount, what it is for, "Test mode — no money is charged",
 ///   *Pay* and *Simulate failure*.
 /// - `razorpay`: amount, "Secure payment by Razorpay", *Pay* → Razorpay
@@ -20,9 +22,12 @@ import 'upi_checkout.dart';
 ///   *Try again* starts a new order.
 /// - `upi`: amount, then [UpiCheckout] — pay with a UPI app / QR / UPI ID,
 ///   enter the UTR, an admin verifies it.
+/// - `phonepe`: amount, then [PhonepeCheckout] — PhonePe's checkout page in
+///   an in-app browser tab; back in the app the server checks with PhonePe.
 /// - any other provider: "Online payment is coming soon", never an order.
-/// - the Play build ([PaymentService.playStore]): mock only; anything else
-///   reads "Online payment isn't available in this version yet" (SPEC §9.20 G).
+/// - the Play build ([PaymentService.playStore]): mock and PhonePe only;
+///   anything else reads "Online payment isn't available in this version yet"
+///   (SPEC §9.20 G, §9.27 G).
 /// Pops `true` once the profile is paid.
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key, required this.profileId, required this.profileName});
@@ -200,6 +205,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   )
                 else if (provider == 'upi')
                   UpiCheckout(
+                    profileId: widget.profileId,
+                    fee: fee,
+                    onPaid: _apply,
+                    onHandOff: _onError,
+                  )
+                else if (provider == 'phonepe')
+                  PhonepeCheckout(
                     profileId: widget.profileId,
                     fee: fee,
                     onPaid: _apply,

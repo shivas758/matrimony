@@ -15,7 +15,9 @@ import 'my_profile/my_profiles_screen.dart';
 
 /// Bottom-nav shell for every signed-in customer except a suspended one:
 /// Browse · Interested · My profile · More (SPEC §9.12 / §9.17). When the account's
-/// access changes (guest ↔ full), Browse and Interested reload. While it is
+/// access changes (guest ↔ full), Browse and Interested reload; when the
+/// family adds or deletes its profile or changes its gender, Browse reloads
+/// (only the other gender once there is a profile, SPEC §9.27 F). While it is
 /// shown the notifications poller runs (every 60 s and on returning to the
 /// foreground — SPEC §9.15); it stops when the shell goes away (logout).
 class HomeShell extends StatefulWidget {
@@ -46,6 +48,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       if (customer != null) {
         context.read<InterestsState>().load(customer.id);
         _notifications = context.read<NotificationsState>()..start(customer.id);
+        // Browse follows my own profile's gender from here on (SPEC §9.27 F).
+        context.read<BrowseState>().syncOwnGender(customer.id, customer.ownGender);
       }
     });
   }
@@ -79,11 +83,17 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   void _onAuthChanged() {
     final customer = _auth?.customer;
-    if (customer == null || customer.access == _access) return;
-    _access = customer.access;
-    context.read<BrowseState>().syncAccess(customer.access);
-    context.read<InterestsState>().load(customer.id, force: true);
-    _notifications?.refresh();
+    if (customer == null) return;
+    final browse = context.read<BrowseState>();
+    if (customer.access != _access) {
+      _access = customer.access;
+      browse.syncAccess(customer.access);
+      context.read<InterestsState>().load(customer.id, force: true);
+      _notifications?.refresh();
+    }
+    // The family added / deleted its profile or changed its gender: Browse
+    // shows only the other gender, or both again (SPEC §9.27 F).
+    browse.syncOwnGender(customer.id, customer.ownGender);
   }
 
   @override

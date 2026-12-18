@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../../config.dart';
 import '../../../models/customer.dart';
+import '../../../models/payment.dart';
 import '../../../models/profile.dart';
 import '../../../models/publish.dart';
 import '../../../services/agents_service.dart';
@@ -323,9 +324,10 @@ class _PublishScreenState extends State<PublishScreen> {
   List<Widget> _paymentStep(Customer customer, ProfileSummary profile) {
     final theme = Theme.of(context);
     final fee = customer.profileFeeInr;
-    // The Play build offers no UPI / Razorpay (SPEC §9.20 G) — gift codes still work.
+    // The Play build offers PhonePe but no UPI / Razorpay (SPEC §9.20 G, §9.27 G) —
+    // gift codes always work.
     final payable = Provider.of<PaymentService>(context, listen: false).offersPayment(customer.paymentProvider);
-    final upi = payable ? profile.payment : null;
+    final upi = payable ? shownUpiState(profile.payment, customer.paymentProvider) : null;
     final submitted = upi?.isSubmitted == true;
     final rejected = upi?.isRejected == true;
     final giftOpen = _giftOnPay || !payable;

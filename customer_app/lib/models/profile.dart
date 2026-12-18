@@ -913,6 +913,7 @@ class ProfilePage {
     required this.page,
     this.access = 'full',
     this.gender,
+    this.genderLocked = false,
   });
 
   final List<Profile> profiles;
@@ -925,15 +926,24 @@ class ProfilePage {
   /// The gender the server filtered on (its default when I sent none).
   final String? gender;
 
+  /// `gender_locked` (SPEC §9.27 F): I have added my profile, so the server
+  /// shows only the other gender — [gender] — whatever the app asked for. Only
+  /// true with a [gender] of 'bride' / 'groom'.
+  final bool genderLocked;
+
   bool get isGuest => access != 'full';
 
-  factory ProfilePage.fromJson(Map<String, dynamic> j) => ProfilePage(
-        profiles: (j['profiles'] as List? ?? [])
-            .map((e) => Profile.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        total: (j['total'] as num?)?.toInt() ?? 0,
-        page: (j['page'] as num?)?.toInt() ?? 1,
-        access: j['access'] == 'guest' ? 'guest' : 'full',
-        gender: j['gender'] as String?,
-      );
+  factory ProfilePage.fromJson(Map<String, dynamic> j) {
+    final gender = j['gender'] as String?;
+    return ProfilePage(
+      profiles: (j['profiles'] as List? ?? [])
+          .map((e) => Profile.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      total: (j['total'] as num?)?.toInt() ?? 0,
+      page: (j['page'] as num?)?.toInt() ?? 1,
+      access: j['access'] == 'guest' ? 'guest' : 'full',
+      gender: gender,
+      genderLocked: j['gender_locked'] == true && (gender == 'bride' || gender == 'groom'),
+    );
+  }
 }

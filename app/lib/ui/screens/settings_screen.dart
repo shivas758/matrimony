@@ -20,8 +20,8 @@ import 'clients/client_widgets.dart' show confirmAction;
 import 'community_payment_screen.dart';
 
 /// My communities, requests to join more (beyond the free ones with a
-/// one-time UPI fee, SPEC §9.20 C), my agent code, change password
-/// (SPEC §5 screen 10, §9.18 G).
+/// one-time fee, SPEC §9.20 C — paid with PhonePe since v3.8, §9.27 C, or by
+/// UPI), my agent code, change password (SPEC §5 screen 10, §9.18 G).
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -77,24 +77,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     }
 
+    // A paid one with PhonePe needs no admin: added once paid (SPEC §9.27 C).
+    final paidWithPhonepe = (_info?.nextIsPaid ?? false) &&
+        (_info?.paysWithPhonepe ?? false) &&
+        !context.read<AuthState>().isAdmin;
+
     // A long list gets a search field (SPEC §9.23 E).
     final result = await showSinglePickerSheet(
       context,
       title: S.requestCommunity,
-      note: S.requestCommunityNote,
+      note: paidWithPhonepe ? S.requestCommunityNotePhonepe : S.requestCommunityNote,
       options: masterOptions(options),
     );
     final picked = result?.id;
     if (picked == null || !mounted) return;
 
     // Beyond the free limit the request carries a one-time fee — say so
-    // before sending (the server decides; admins never pay). A Play Store
-    // build cannot take the payment (SPEC §9.20 G): the admin adds it.
+    // before sending (the server decides; admins never pay). PhonePe takes
+    // it in both builds (SPEC §9.27 C); a Play Store build cannot take a UPI
+    // payment (SPEC §9.20 G): then the admin adds it.
     final info = _info;
     final playStore = StoreConfig.isPlayStore(context);
     String? feeHeadline;
     if (info != null && info.nextIsPaid && !context.read<AuthState>().isAdmin) {
-      if (playStore) {
+      if (playStore && !info.paysWithPhonepe) {
         await _showPlayNoPayment();
         return;
       }
@@ -102,7 +108,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final ok = await confirmAction(
         context,
         title: feeHeadline,
-        body: S.extraCommunityFeeBody(info.freeLimit),
+        body: info.paysWithPhonepe
+            ? S.extraCommunityFeeBodyPhonepe(info.freeLimit)
+            : S.extraCommunityFeeBody(info.freeLimit),
         confirmLabel: S.continueToPay,
       );
       if (!ok || !mounted) return;
@@ -111,11 +119,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       final request = await context.read<MyAccountService>().requestCommunity(picked);
       if (!mounted) return;
-      if (request.hasFee && playStore) {
-        // The server asked for a fee this build cannot take.
+      if (request.hasFee && playStore && !request.paysWithPhonepe) {
+        // The server asked for a UPI fee this build cannot take.
         await _showPlayNoPayment();
         _load();
-      } else if (request.hasFee && request.payment != null) {
+      } else if (request.hasFee && (request.paysWithPhonepe || request.payment != null)) {
+        // PhonePe: no payment yet — the pay screen opens the order.
         await _openPayment(
           request,
           headline: feeHeadline ??
@@ -126,12 +135,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _load();
       }
     } on ApiException catch (e) {
-      // payment_provider_error: "UPI payments are not set up yet".
+      // payment_provider_error: "Online payment is not set up yet".
       if (mounted) showSnack(context, e.message, error: true);
     }
   }
 
-  /// Play Store build: extra communities cannot be paid in the app.
+  /// Play Store build while the server takes UPI: extra communities cannot
+  /// be paid in the app.
   Future<void> _showPlayNoPayment() => showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -142,7 +152,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       );
 
-  /// The UPI pay + UTR step of a fee request; the list reloads afterwards.
+  /// The pay step of a fee request (PhonePe, or UPI + UTR); the list reloads
+  /// afterwards.
   Future<void> _openPayment(CommunityRequest request, {String? headline}) async {
     await Navigator.of(context).push<bool>(
       MaterialPageRoute(
@@ -294,7 +305,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             if (_info != null && !(agent?.isAdmin ?? false)) ...[
               const SizedBox(height: 8),
               Text(
-                playStore
+                playStore && !_info!.paysWithPhonepe
                     ? S.playFreeCommunitiesNote(_info!.freeLimit)
                     : S.freeCommunitiesNote(_info!.freeLimit, _info!.extraFeeInr),
                 style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline),
@@ -307,7 +318,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _PendingRequestTile(
                   request: r,
                   // No UPI step in a Play Store build — the state only.
-                  onPay: playStore ? null : () => _openPayment(r),
+                  // PhonePe pays in both builds (SPEC §9.27 C).
+                  onPay: playStore && !r.paysWithPhonepe ? null : () => _openPayment(r),
                 ),
             ],
             if (decided.isNotEmpty) ...[
@@ -440,13 +452,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
 /// A pending community request: free ("waiting for admin approval"), or
 /// with its fee payment's state — not paid yet / under verification / not
-/// verified (with the reason) — and the button to pay or submit again.
+/// verified (with the reason) / PhonePe payment did not go through — and the
+/// button to pay, submit again or try again.
 class _PendingRequestTile extends StatelessWidget {
   const _PendingRequestTile({required this.request, this.onPay});
 
   final CommunityRequest request;
 
-  /// Null in a Play Store build: no way to pay in the app.
+  /// Null in a Play Store build while the fee is UPI: no way to pay in the app.
   final VoidCallback? onPay;
 
   @override
@@ -455,6 +468,8 @@ class _PendingRequestTile extends StatelessWidget {
     final r = request;
     final payment = r.payment;
     final status = r.feePaymentStatus;
+    final phonepe = r.paysWithPhonepe;
+    final phonepePayment = payment?.isPhonepe ?? false;
 
     final (IconData icon, Color color, String subtitle) = !r.hasFee
         ? (Icons.hourglass_top_rounded, AppColors.warning, S.waitingAdminApproval)
@@ -467,20 +482,28 @@ class _PendingRequestTile extends StatelessWidget {
             PaymentStatus.failed => (
                 Icons.error_outline_rounded,
                 theme.colorScheme.error,
-                S.paymentNotVerified(payment?.rejectReason),
+                phonepePayment
+                    ? S.phonepeFailedShort
+                    : S.paymentNotVerified(payment?.rejectReason),
               ),
             PaymentStatus.paid => (
                 Icons.check_circle_outline_rounded,
                 AppColors.success,
-                S.paidWaitingApproval,
+                phonepePayment ? S.paidAddingCommunity : S.paidWaitingApproval,
               ),
             _ => (
                 Icons.currency_rupee_rounded,
                 AppColors.navy,
-                '${S.feeLabel(r.feeInr)} · ${onPay == null ? S.onlinePaymentUnavailable : S.notPaidYet}',
+                '${S.feeLabel(r.feeInr)} · ${onPay == null ? S.onlinePaymentUnavailable : phonepe ? S.notPaidYetPhonepe : S.notPaidYet}',
               ),
           };
-    final canPay = onPay != null && r.needsPayment && payment?.upi != null;
+    // PhonePe needs no payment row yet (the pay screen opens the order).
+    final canPay = onPay != null && r.needsPayment && (phonepe || payment?.upi != null);
+    final payLabel = status != PaymentStatus.failed
+        ? S.payAmount(r.feeInr)
+        : phonepe
+            ? S.tryAgain
+            : S.submitAgain;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -514,9 +537,7 @@ class _PendingRequestTile extends StatelessWidget {
                     style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
                     onPressed: onPay,
                     icon: const Icon(Icons.currency_rupee_rounded, size: 18),
-                    label: Text(
-                      status == PaymentStatus.failed ? S.submitAgain : S.payAmount(r.feeInr),
-                    ),
+                    label: Text(payLabel),
                   ),
                 ],
               ],

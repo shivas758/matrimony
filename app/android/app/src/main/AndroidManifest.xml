@@ -66,10 +66,16 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
-        <!-- url_launcher: opening the wa.me share link and the public profile page -->
+        <!-- url_launcher: opening the wa.me share link, the public profile page
+             and PhonePe's checkout page (SPEC §9.27) -->
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="https"/>
+        </intent>
+        <!-- url_launcher: PhonePe's checkout page in a Chrome Custom Tab
+             (LaunchMode.inAppBrowserView) on Android 11+ -->
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService"/>
         </intent>
         <!-- url_launcher: paying a fee with any UPI app (upi://pay, SPEC §9.20) -->
         <intent>

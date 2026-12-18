@@ -170,6 +170,8 @@ class _ExApi extends _DemoApi {
         'page': 1,
         'access': guest ? 'guest' : 'full',
         'gender': guest ? null : 'groom',
+        // With her profile added, a bride's family sees grooms only (SPEC §9.27 F).
+        'gender_locked': !guest,
       };
     }
     if (path == '/customer/profiles/$_detailId') {

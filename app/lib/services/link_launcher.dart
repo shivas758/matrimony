@@ -22,3 +22,31 @@ class ExternalLinkLauncher implements LinkLauncher {
     }
   }
 }
+
+/// Opens a payment gateway's checkout page — PhonePe's (SPEC §9.27) — over
+/// the app, so that closing it brings the payer straight back. Provided
+/// through Provider so tests can swap in a fake.
+abstract class CheckoutLauncher {
+  /// False when the page could not be opened at all.
+  Future<bool> open(Uri uri);
+}
+
+/// A Chrome Custom Tab (`LaunchMode.inAppBrowserView`); when that fails, the
+/// browser app.
+class InAppCheckoutLauncher implements CheckoutLauncher {
+  const InAppCheckoutLauncher();
+
+  @override
+  Future<bool> open(Uri uri) async {
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.inAppBrowserView)) return true;
+    } catch (_) {
+      // No Custom Tabs browser — try the browser app below.
+    }
+    try {
+      return await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      return false;
+    }
+  }
+}

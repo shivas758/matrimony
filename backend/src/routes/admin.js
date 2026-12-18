@@ -373,13 +373,14 @@ adminRouter.patch(
 // ---------------------------------------------------------------- UPI payments (SPEC §9.20 D)
 
 const paymentStatusSchema = z.object({
-  status: z.enum(['submitted', 'paid', 'failed', 'all']).default('submitted'),
+  status: z.enum(['submitted', 'paid', 'failed', 'refund_due', 'all']).default('submitted'),
 });
 const rejectSchema = z.object({
   reason: z.string().trim().min(3, 'Give a short reason').max(200),
 });
 
-// GET /api/admin/payments?status=submitted|paid|failed|all
+// GET /api/admin/payments?status=submitted|paid|failed|refund_due|all — UPI payments and,
+// since v2.17, PhonePe payments (marked `test` while PhonePe runs on test keys, SPEC §9.27 D).
 adminRouter.get(
   '/payments',
   asyncHandler(async (req, res) => {
@@ -494,11 +495,14 @@ adminRouter.get(
 );
 
 async function decideCommunityRequest(id, decision, adminId) {
-  const row = await one('SELECT * FROM community_change_requests WHERE id = $1', [id]);
-  if (!row) throw notFound('request_not_found', 'Request not found');
-  if (row.status !== 'pending') throw conflict('already_decided', `This request is already ${row.status}`);
-
   return tx(async (client) => {
+    // Locked: a PhonePe payment settling at this moment approves the same row (SPEC §9.27 C).
+    const { rows: found } = await client.query('SELECT * FROM community_change_requests WHERE id = $1 FOR UPDATE', [
+      id,
+    ]);
+    const row = found[0];
+    if (!row) throw notFound('request_not_found', 'Request not found');
+    if (row.status !== 'pending') throw conflict('already_decided', `This request is already ${row.status}`);
     // A paid request (SPEC §9.20 C): approve needs the agent's payment; reject refunds / cancels it.
     if (row.fee_paise > 0) await settleCommunityFeeDecision(client, row, decision, adminId);
     const { rows } = await client.query(

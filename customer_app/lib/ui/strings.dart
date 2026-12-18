@@ -143,7 +143,7 @@ class S {
   static String changeAgentPending(String name) => 'Waiting for approval to move to $name';
   static const logout = 'Logout';
   static const logoutConfirm = 'You can log in again with your mobile number and password.';
-  static const version = 'v3.7.0';
+  static const version = 'v3.8.0';
   static const accountStatus = 'Account';
 
   // ---- customer statuses
@@ -184,6 +184,8 @@ class S {
   static const clearAll = 'Clear all';
   static const apply = 'Show matches';
   static String matchesCount(int n) => n == 1 ? '1 profile' : '$n profiles';
+  // A family that has added its profile sees only the other gender (v3.8.0 — SPEC §9.27 F).
+  static String showingGender(String gender) => gender == 'groom' ? 'Showing grooms' : 'Showing brides';
   static const noProfiles = 'No profiles yet';
   static const noProfilesHint =
       'Your agent has not added matching profiles yet. Check back in a few days.';
@@ -724,7 +726,22 @@ class S {
       'This UTR has already been used. Check the 12-digit number in your UPI app.';
   static const errPaymentUnderReview = 'Your payment is already being verified.';
 
-  // ---- the Google Play build (SPEC §9.20 G): no payment other than Google's
+  // ---- the PhonePe payment gateway (v3.8.0 — SPEC §9.27 B), in the Play build too
+  static const phonepeSecure = 'Secure payment by PhonePe — UPI, debit / credit card or net banking';
+  static const phonepeTestMode = 'PhonePe test mode — no real money is charged';
+  static String payWithPhonepe(num? fee) => 'Pay ${feeLabel(fee)} with PhonePe';
+  static const payWithPhonepeAgain = 'Pay with PhonePe';
+  static const phonepeWaitingTitle = 'Finish paying on the PhonePe page';
+  static const phonepeWaitingBody = 'When the payment is done, close that page (✕) to come back here.';
+  static const checkPayment = 'Check payment';
+  static const phonepeChecking = 'Checking your payment with PhonePe…';
+  static const phonepeNotConfirmedTitle = 'Payment not confirmed yet';
+  static const phonepeNotConfirmedBody = 'If you paid, it is confirmed within a few minutes.';
+  static const phonepeFailedTitle = 'Payment did not go through';
+  static const phonepeFailedBody = 'If money was deducted, your bank returns it. You can try again.';
+  static const phonepeNoBrowser = 'Could not open the payment page. Please try again.';
+
+  // ---- the Google Play build (SPEC §9.20 G): no direct UPI / Razorpay (PhonePe is offered)
   static const paymentUnavailable = "Online payment isn't available in this version yet.";
   static const chipFeeNotPaid = 'Fee not paid';
   static const step3TitleNoPayment = 'Registration fee or gift code';
@@ -775,7 +792,7 @@ class S {
   static String paidViaLine(String via) => switch (via) {
         'gift' => 'Fee: covered by a gift code',
         'cash' => 'Fee: paid in cash to your agent',
-        'upi' || 'razorpay' => 'Fee: paid online',
+        'upi' || 'razorpay' || 'phonepe' => 'Fee: paid online',
         'waived' => 'Fee: waived',
         _ => 'Fee: paid',
       };

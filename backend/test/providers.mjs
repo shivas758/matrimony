@@ -3,7 +3,8 @@
  * the Fast2SMS OTP adapter (a second API on PORT+1 with OTP_PROVIDER=fast2sms) and
  * the StartMessaging adapter (a third API on PORT+2 with OTP_PROVIDER=startmessaging),
  * and direct UPI + paid extra communities + account deletion (a fourth API on PORT+3
- * with PAYMENT_PROVIDER=upi, mock OTP) — SPEC §9.20.
+ * with PAYMENT_PROVIDER=upi, mock OTP) — SPEC §9.20, and PhonePe Payment Gateway (a fifth
+ * API on PORT+4 with PAYMENT_PROVIDER=phonepe against a fake PhonePe) — SPEC §9.27.
  *
  *   DATABASE_URL=postgres://matrimony@127.0.0.1:5434/matrimony node test/providers.mjs
  *
@@ -176,6 +177,50 @@ const smServer = http.createServer((req, res) => {
   });
 });
 
+// ---- fake PhonePe PG (SPEC §9.27): OAuth token, checkout/v2/pay, order status ------------
+const PPE_CLIENT = 'TESTCLIENT_1';
+const PPE_SECRET = 'test-secret';
+const ppe = { orders: new Map(), tokens: 0, revoke: false, calls: [] };
+const ppeServer = http.createServer((req, res) => {
+  let body = '';
+  req.on('data', (c) => (body += c));
+  req.on('end', () => {
+    const send = (code, json) => {
+      res.writeHead(code, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(json));
+    };
+    const url = new URL(req.url, 'http://x');
+    ppe.calls.push({ method: req.method, path: url.pathname, auth: req.headers.authorization, body });
+    if (url.pathname === '/oauth/token') {
+      const f = new URLSearchParams(body);
+      if (f.get('client_id') !== PPE_CLIENT || f.get('client_secret') !== PPE_SECRET || f.get('client_version') !== '1'
+          || f.get('grant_type') !== 'client_credentials') return send(401, { code: 'UNAUTHORIZED' });
+      ppe.tokens++;
+      ppe.revoke = false;
+      return send(200, { access_token: `tok-${ppe.tokens}`, expires_at: Math.floor(Date.now() / 1000) + 3600, token_type: 'O-Bearer' });
+    }
+    if (ppe.revoke || req.headers.authorization !== `O-Bearer tok-${ppe.tokens}`) return send(401, { code: 'UNAUTHORIZED' });
+    if (req.method === 'POST' && url.pathname === '/checkout/v2/pay') {
+      const b = JSON.parse(body);
+      const order = { merchantOrderId: b.merchantOrderId, amount: b.amount, state: 'PENDING', redirectUrl: b.paymentFlow?.merchantUrls?.redirectUrl,
+        expireAfter: b.expireAfter, type: b.paymentFlow?.type, orderId: `OMO${ppe.orders.size + 1}` };
+      ppe.orders.set(b.merchantOrderId, order);
+      return send(200, { orderId: order.orderId, state: 'PENDING', expireAt: Date.now() + b.expireAfter * 1000,
+        redirectUrl: `https://mercury-fake.example/transact?order=${b.merchantOrderId}` });
+    }
+    const m = url.pathname.match(/^\/checkout\/v2\/order\/([^/]+)\/status$/);
+    if (req.method === 'GET' && m) {
+      const o = ppe.orders.get(decodeURIComponent(m[1]));
+      if (!o) return send(404, { success: false, code: 'MERCHANT_ORDER_MAPPING_NOT_FOUND' });
+      return send(200, { orderId: o.orderId, state: o.state, amount: o.paidAmount ?? o.amount,
+        paymentDetails: o.state === 'PENDING' ? [] : [{ transactionId: `OM-${o.orderId}`, paymentMode: 'UPI_INTENT', state: o.state, amount: o.amount }] });
+    }
+    send(404, { code: 'NOT_FOUND' });
+  });
+});
+/** Marks a fake PhonePe order paid / failed, as if the payer finished on PhonePe's page. */
+const ppeSet = (merchantOrderId, state, extra = {}) => Object.assign(ppe.orders.get(merchantOrderId) ?? {}, { state, ...extra });
+
 const checkoutSignature = (orderId, paymentId) => createHmac('sha256', RZP_SECRET).update(`${orderId}|${paymentId}`).digest('hex');
 
 // ---- HTTP helpers ----------------------------------------------------------------
@@ -228,6 +273,7 @@ await new Promise((r) => certServer.listen(0, '127.0.0.1', r));
 await new Promise((r) => rzpServer.listen(0, '127.0.0.1', r));
 await new Promise((r) => f2sServer.listen(0, '127.0.0.1', r));
 await new Promise((r) => smServer.listen(0, '127.0.0.1', r));
+await new Promise((r) => ppeServer.listen(0, '127.0.0.1', r));
 const REVIEW_PHONE = `6${String(Math.floor(Math.random() * 1e9)).padStart(9, '0')}`;
 const REVIEW_CODE = '246810';
 // The Fast2SMS instance has its own reviewer number (one shared DB → separate cooldowns).
@@ -320,11 +366,36 @@ const upiApi$ = spawn(process.execPath, ['src/server.js'], {
 });
 upiApi$.stdout.on('data', (d) => (apiLog += d));
 upiApi$.stderr.on('data', (d) => (apiLog += d));
+// The PhonePe instance (section 17): mock OTP, PAYMENT_PROVIDER=phonepe against the fake.
+const PPE_BASE = `http://127.0.0.1:${PORT + 4}`;
+const PPE_HOOK_USER = 'hookuser';
+const PPE_HOOK_PASS = 'hookpass';
+const ppeApi$ = spawn(process.execPath, ['src/server.js'], {
+  cwd: BACKEND,
+  env: {
+    ...baseEnv(PORT + 4),
+    OTP_PROVIDER: 'mock',
+    PAYMENT_PROVIDER: 'phonepe',
+    PHONEPE_ENV: 'sandbox',
+    PHONEPE_CLIENT_ID: PPE_CLIENT,
+    PHONEPE_CLIENT_SECRET: PPE_SECRET,
+    PHONEPE_CLIENT_VERSION: '1',
+    PHONEPE_WEBHOOK_USERNAME: PPE_HOOK_USER,
+    PHONEPE_WEBHOOK_PASSWORD: PPE_HOOK_PASS,
+    PHONEPE_AUTH_URL: `http://127.0.0.1:${ppeServer.address().port}/oauth/token`,
+    PHONEPE_API_BASE: `http://127.0.0.1:${ppeServer.address().port}`,
+  },
+  stdio: ['ignore', 'pipe', 'pipe'],
+});
+ppeApi$.stdout.on('data', (d) => (apiLog += d));
+ppeApi$.stderr.on('data', (d) => (apiLog += d));
 const shutdown = () => {
   api$.kill();
   f2sApi$.kill();
   smApi$.kill();
   upiApi$.kill();
+  ppeApi$.kill();
+  ppeServer.close();
   certServer.close();
   rzpServer.close();
   f2sServer.close();
@@ -332,7 +403,7 @@ const shutdown = () => {
 };
 
 try {
-  for (const base of [BASE, F2S_BASE, SM_BASE, UPI_BASE]) {
+  for (const base of [BASE, F2S_BASE, SM_BASE, UPI_BASE, PPE_BASE]) {
     for (let i = 0; i < 40; i++) {
       const up = await fetch(`${base}/api/health`).then((r) => r.ok, () => false);
       if (up) break;
@@ -983,6 +1054,147 @@ try {
     } finally {
       await db2.end();
     }
+  }
+
+  // ======================================================================
+  step('17. PhonePe Payment Gateway (SPEC §9.27)');
+  {
+    const p = (method, path, token, body) => apiAt(PPE_BASE, method, path, token, body);
+    assertTrue('fifth API started with payments phonepe', /payments phonepe/.test(apiLog));
+    const pForm = async (path, token, fields) => {
+      const form = new FormData();
+      for (const [k, v] of Object.entries(fields)) form.append(k, String(v));
+      const r = await fetch(`${PPE_BASE}${path}`, { method: 'POST', headers: { 'X-Forwarded-For': nextIp(), Authorization: `Bearer ${token}` }, body: form });
+      return { status: r.status, body: await r.json().catch(() => null) };
+    };
+    const pAgent = async (name, communityIds) => {
+      const phone = randomPhone();
+      await p('POST', '/api/auth/otp/send', null, { phone });
+      const tok = (await p('POST', '/api/auth/otp/verify', null, { phone, code: '123456' })).body?.verification_token;
+      const r = await p('POST', '/api/auth/signup', null, { full_name: name, phone, password: 'secret123', community_ids: communityIds, phone_verification_token: tok });
+      await p('POST', `/api/admin/agents/${r.body?.agent?.id}/approve`, admin);
+      return { token: r.body?.token, id: r.body?.agent?.id, phone };
+    };
+    const pCustomer = async (name, agentId) => {
+      const phone = randomPhone();
+      await p('POST', '/api/customer/auth/otp/send', null, { phone });
+      const v = await p('POST', '/api/customer/auth/otp/verify', null, { phone, code: '123456' });
+      const token = (await p('POST', '/api/customer/auth/signup', null, { full_name: name, phone, phone_verification_token: v.body?.verification_token })).body?.token;
+      await p('POST', '/api/customer/agent', token, { agent_id: agentId });
+      const pf = await pForm('/api/customer/my-profiles', token, { full_name: name, gender: 'groom', dob: '1993-03-03', community_id: COMM });
+      return { token, profileId: pf.body?.profile?.id };
+    };
+    const comms = [];
+    for (let i = 0; i < 4; i++) comms.push((await p('POST', '/api/admin/masters/communities', admin, { name: `PPE Test ${Date.now().toString(36)}-${i}` })).body?.row?.id);
+    const pa = await pAgent('PhonePe Agent', [COMM, comms[0], comms[1]]);
+    assertTrue('agent with 3 communities on the PhonePe server', pa.token && pa.id);
+    const c1 = await pCustomer('PhonePe Groom', pa.id);
+    check('me says payment_provider phonepe', 'phonepe', (await p('GET', '/api/customer/auth/me', c1.token)).body?.customer?.payment_provider);
+
+    const tokensBefore = ppe.tokens;
+    const o1 = await p('POST', `/api/customer/my-profiles/${c1.profileId}/payment`, c1.token);
+    const P1 = o1.body?.payment;
+    check('checkout 201: phonepe, created, ₹150', [201, 'phonepe', 'created', 15000], [o1.status, P1?.provider, P1?.status, P1?.amount_paise]);
+    check('… the phonepe block (sandbox = test)', ['SANDBOX', true, true],
+      [P1?.phonepe?.environment, P1?.phonepe?.test, String(P1?.phonepe?.checkout_url).startsWith('https://mercury-fake.example/')]);
+    assertTrue('… our merchant order id WB-P<profile>-…', new RegExp(`^WB-P${c1.profileId}-[a-z0-9]+-[0-9a-f]{6}$`).test(P1?.order_id ?? ''));
+    const sent = ppe.orders.get(P1?.order_id);
+    check('PhonePe got amount, PG_CHECKOUT, 20-minute expiry, our return page',
+      [15000, 'PG_CHECKOUT', 1200, `http://127.0.0.1:${PORT + 4}/payment/return?order=${encodeURIComponent(P1?.order_id)}`],
+      [sent?.amount, sent?.type, sent?.expireAfter, sent?.redirectUrl]);
+    check('one OAuth token fetched', tokensBefore + 1, ppe.tokens);
+    check('asking again reuses the open order', [P1?.id, P1?.order_id],
+      await p('POST', `/api/customer/my-profiles/${c1.profileId}/payment`, c1.token).then((r) => [r.body?.payment?.id, r.body?.payment?.order_id]));
+    check('… with the cached token', tokensBefore + 1, ppe.tokens);
+    check('confirm while PhonePe says PENDING → still created', [200, 'created'],
+      await p('POST', `/api/customer/payments/${P1.id}/confirm`, c1.token, {}).then((r) => [r.status, r.body?.payment?.status]));
+    const pend = await fetch(`${PPE_BASE}/payment/return?order=${encodeURIComponent(P1.order_id)}`);
+    const pendHtml = await pend.text();
+    assertTrue('return page while pending: processing + test-mode note', pend.status === 200 && pendHtml.includes('Payment is processing') && pendHtml.includes('test mode'));
+    check('return page for an unknown order → 404', 404, (await fetch(`${PPE_BASE}/payment/return?order=WB-nope`)).status);
+
+    ppeSet(P1.order_id, 'FAILED');
+    check('PhonePe FAILED → failed', 'failed', (await p('POST', `/api/customer/payments/${P1.id}/confirm`, c1.token, {})).body?.payment?.status);
+    const o2 = (await p('POST', `/api/customer/my-profiles/${c1.profileId}/payment`, c1.token)).body?.payment;
+    assertTrue('a new checkout after a failure is a new order', o2?.id !== P1.id && o2?.order_id !== P1.order_id && o2?.phonepe?.checkout_url);
+    ppeSet(o2.order_id, 'COMPLETED', { paidAmount: 100 });
+    check('COMPLETED with a different amount unlocks nothing', 'created', (await p('POST', `/api/customer/payments/${o2.id}/confirm`, c1.token, {})).body?.payment?.status);
+    ppeSet(o2.order_id, 'COMPLETED', { paidAmount: undefined });
+    ppe.revoke = true; // the token stops working: the server fetches a new one once
+    const ret = await fetch(`${PPE_BASE}/payment/return?order=${encodeURIComponent(o2.order_id)}`);
+    const retHtml = await ret.text();
+    assertTrue('return page after paying: Payment successful', ret.status === 200 && retHtml.includes('Payment successful'));
+    check('… after a fresh token', tokensBefore + 2, ppe.tokens);
+    const me1 = (await p('GET', `/api/customer/my-profiles/${c1.profileId}`, c1.token)).body?.profile;
+    check('… the profile is paid (waiting for the agent)', [true, 'awaiting_approval'], [me1?.paid, me1?.visibility]);
+    const conf = await p('POST', `/api/customer/payments/${o2.id}/confirm`, c1.token, {});
+    check('confirm afterwards → paid, PhonePe transaction id kept', [200, 'paid', true], [conf.status, conf.body?.payment?.status, conf.body?.profile?.paid]);
+    check('a new checkout once paid → 409 already_paid', 'already_paid', (await p('POST', `/api/customer/my-profiles/${c1.profileId}/payment`, c1.token)).body?.error);
+    check('confirm on someone else\'s payment → 404', 404, (await p('POST', `/api/customer/payments/${o2.id}/confirm`, (await pCustomer('Other', pa.id)).token, {})).status);
+
+    // The webhook: SHA256(username:password); the status API decides.
+    const c2 = await pCustomer('Webhook Groom', pa.id);
+    const w = (await p('POST', `/api/customer/my-profiles/${c2.profileId}/payment`, c2.token)).body?.payment;
+    const hook = async (auth, payload) => {
+      const r = await fetch(`${PPE_BASE}/api/payments/phonepe/webhook`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: auth } : {}) }, body: JSON.stringify(payload) });
+      return { status: r.status, body: await r.json().catch(() => null) };
+    };
+    const { createHash } = await import('node:crypto');
+    const good = createHash('sha256').update(`${PPE_HOOK_USER}:${PPE_HOOK_PASS}`).digest('hex');
+    const ev = { event: 'checkout.order.completed', payload: { merchantOrderId: w.order_id, state: 'COMPLETED' } };
+    check('webhook without / with a wrong Authorization → 401', [401, 401], [(await hook(null, ev)).status, (await hook('abc', ev)).status]);
+    check('webhook claims COMPLETED but PhonePe says PENDING → stays created', [200, 'created'], await hook(good, ev).then((r) => [r.status, r.body?.status]));
+    ppeSet(w.order_id, 'COMPLETED');
+    check('webhook after PhonePe completed → paid', 'paid', (await hook(good.toUpperCase(), ev)).body?.status);
+    check('webhook for an unknown order → ignored', true, (await hook(good, { event: 'checkout.order.completed', payload: { merchantOrderId: 'WB-x' } })).body?.ignored);
+
+    // Agents: the 4th community on PhonePe, added automatically once paid.
+    const mc = (await p('GET', '/api/my/communities', pa.token)).body;
+    check('my communities: fee_provider phonepe', ['phonepe', 3], [mc?.fee_provider, mc?.communities?.length]);
+    const r4 = (await p('POST', '/api/my/community-requests', pa.token, { community_id: comms[2] })).body?.community_request;
+    check('4th community → fee ₹1000 on PhonePe, no payment yet', [1000, 'phonepe', null, 'pending'], [r4?.fee_inr, r4?.fee_provider, r4?.payment, r4?.status]);
+    const ck = (await p('POST', `/api/my/community-requests/${r4.id}/checkout`, pa.token)).body?.community_request;
+    const AP = ck?.payment;
+    check('checkout → a PhonePe order for ₹1000', ['phonepe', 'created', true, 100000],
+      [AP?.provider, AP?.status, Boolean(AP?.phonepe?.checkout_url), [...ppe.orders.values()].pop()?.amount]);
+    check('… reused when asked again', AP?.id, (await p('POST', `/api/my/community-requests/${r4.id}/checkout`, pa.token)).body?.community_request?.payment?.id);
+    check('another agent: checkout / confirm → 404', [404, 404],
+      [(await p('POST', `/api/my/community-requests/${r4.id}/checkout`, admin)).status, (await p('POST', `/api/my/payments/${AP.id}/confirm`, admin)).status]);
+    check('confirm while pending → created', 'created', (await p('POST', `/api/my/payments/${AP.id}/confirm`, pa.token)).body?.payment?.status);
+    check('admin cannot approve it before payment → 409 payment_not_submitted', 'payment_not_submitted',
+      (await p('POST', `/api/admin/community-requests/${r4.id}/approve`, admin)).body?.error);
+    const lastOrder = [...ppe.orders.values()].find((o) => o.merchantOrderId.startsWith(`WB-C${r4.id}-`));
+    ppeSet(lastOrder.merchantOrderId, 'COMPLETED');
+    const done = (await p('POST', `/api/my/payments/${AP.id}/confirm`, pa.token)).body;
+    check('PhonePe COMPLETED → paid and the request approved automatically', ['paid', 'approved'], [done?.payment?.status, done?.community_request?.status]);
+    check('… 4 communities now', 4, (await p('GET', '/api/my/communities', pa.token)).body?.communities?.length);
+    check('… the admin can no longer decide it', 'already_decided', (await p('POST', `/api/admin/community-requests/${r4.id}/reject`, admin)).body?.error);
+    check('checkout on an approved request → the paid payment, no new order', 'paid',
+      (await p('POST', `/api/my/community-requests/${r4.id}/checkout`, pa.token)).body?.community_request?.payment?.status);
+
+    // Paid after the admin rejected the request → refund_due.
+    const r5 = (await p('POST', '/api/my/community-requests', pa.token, { community_id: comms[3] })).body?.community_request;
+    const P5 = (await p('POST', `/api/my/community-requests/${r5.id}/checkout`, pa.token)).body?.community_request?.payment;
+    check('admin rejects the unpaid request', 'rejected', (await p('POST', `/api/admin/community-requests/${r5.id}/reject`, admin)).body?.community_request?.status);
+    check('… its open PhonePe order is left alone', 'created', (await p('GET', '/api/my/communities', pa.token)).body?.requests?.find((x) => x.id === r5.id)?.payment?.status);
+    ppeSet([...ppe.orders.keys()].find((k) => k.startsWith(`WB-C${r5.id}-`)), 'COMPLETED');
+    check('paid after the rejection → refund_due, community not added', ['refund_due', 4],
+      [(await p('POST', `/api/my/payments/${P5.id}/confirm`, pa.token)).body?.payment?.status, (await p('GET', '/api/my/communities', pa.token)).body?.communities?.length]);
+    check('checkout on a rejected request → 409 wrong_status', 'wrong_status', (await p('POST', `/api/my/community-requests/${r5.id}/checkout`, pa.token)).body?.error);
+
+    // Admin list: PhonePe rows that got somewhere, marked TEST; never approvable by hand.
+    const all = (await p('GET', '/api/admin/payments?status=all', admin)).body?.payments ?? [];
+    const rowPaid = all.find((x) => x.id === AP.id);
+    check('admin list: the community fee, PhonePe, TEST, order + transaction id', ['phonepe', true, 'paid', true, true],
+      [rowPaid?.provider, rowPaid?.test, rowPaid?.status, rowPaid?.order_id?.startsWith('WB-C'), rowPaid?.transaction_id?.startsWith('OM-')]);
+    check('… refund_due filter', true, ((await p('GET', '/api/admin/payments?status=refund_due', admin)).body?.payments ?? []).some((x) => x.id === P5.id));
+    check('… unpaid open orders are not listed', false, all.some((x) => x.provider === 'phonepe' && x.status === 'created'));
+    check('admin approve on a PhonePe payment → 400 wrong_provider', 'wrong_provider', (await p('POST', `/api/admin/payments/${AP.id}/approve`, admin)).body?.error);
+    const pricing = (await (await fetch(`${PPE_BASE}/pricing`)).text()).replace(/\s+/g, ' ');
+    assertTrue('website pricing names PhonePe', pricing.includes('through PhonePe'));
+    const privacy = (await (await fetch(`${PPE_BASE}/privacy/matrimony`)).text()).replace(/\s+/g, ' ');
+    assertTrue('privacy policy names PhonePe as the payment gateway', privacy.includes('<b>PhonePe</b> (payment gateway)'));
   }
 } catch (e) {
   failures.push(`crashed: ${e.stack}`);

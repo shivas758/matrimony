@@ -1,6 +1,7 @@
-/// A Google Play build (`--dart-define=STORE=play`, SPEC §9.20 G): no
-/// non-Google payment anywhere (no UPI pay / QR / UTR step). The WhatsApp
-/// APK leaves it unset.
+/// A Google Play build (`--dart-define=STORE=play`, SPEC §9.20 G): no UPI
+/// pay / QR / UTR step anywhere. Since v3.8 it pays extra communities with
+/// PhonePe like the WhatsApp APK (the owner's decision, SPEC §9.27). The
+/// WhatsApp APK leaves it unset.
 const bool kPlayStore = String.fromEnvironment('STORE') == 'play';
 
 /// The ONLY place the API location is configured (CLAUDE.md working style).
@@ -32,7 +33,7 @@ class AppConfig {
   static const String appName = 'Wedbook Agent';
 
   /// Shown on the More screen. Keep in step with `version:` in pubspec.yaml.
-  static const String appVersion = '3.7.0';
+  static const String appVersion = '3.8.0';
 
   /// How long an approved contact stays visible — mirrors the server default
   /// (3 days since v2.16, SPEC §9.26).
